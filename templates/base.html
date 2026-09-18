@@ -4,19 +4,19 @@
 <html lang="de">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-    <meta
-        name="viewport"
-        content="width=device-width, initial-scale=1.0"
+    <title>{% block title %}NOLE Lagerverwaltung{% endblock %}</title>
+
+    <!-- Browser Icon -->
+    <link
+        rel="icon"
+        type="image/png"
+        href="{% static 'img/favicon.png' %}"
     >
 
-    <title>
-        {% block title %}
-            NOLE Lagerverwaltung
-        {% endblock %}
-    </title>
-
- <link rel="stylesheet" href="{% static 'css/style.css' %}?v=10">
+   <link rel="stylesheet" href="{% static 'css/style.css' %}?v=11">
+    <link rel="stylesheet" href="{% static 'css/auth.css' %}?v=1">
 </head>
 
 <body>
@@ -28,14 +28,40 @@
             </a>
 
             <nav class="navigation" aria-label="Hauptnavigation">
-    <a href="{% url 'lager:home' %}">
-        Lagerübersicht
-    </a>
+                {% if user.is_authenticated %}
+                    <a href="{% url 'lager:home' %}">
+                        Lagerübersicht
+                    </a>
 
-    <a href="{% url 'admin:index' %}">
-        Administration
-    </a>
-</nav>
+                    <a href="{% url 'lager:aktivitaeten' %}">
+                        Aktivitäten
+                    </a>
+
+                    {% if user.is_staff %}
+                        <a href="{% url 'admin:index' %}">
+                            Administration
+                        </a>
+                    {% endif %}
+
+                    <span class="user-name">
+                        {{ user.get_full_name|default:user.username }}
+                    </span>
+
+                    <form
+                        method="post"
+                        action="{% url 'logout' %}"
+                        class="logout-form"
+                    >
+                        {% csrf_token %}
+
+                        <button type="submit" class="logout-button">
+                            Abmelden
+                        </button>
+                    </form>
+                {% else %}
+                    <span>Mitarbeiterzugang</span>
+                {% endif %}
+            </nav>
         </div>
     </header>
 
@@ -52,3 +78,4 @@
     </footer>
 </body>
 </html>
+

@@ -1,6 +1,7 @@
 from django.contrib import admin
+from django.db import models, transaction
 
-from .models import Artikel, Lagerort
+from .models import Artikel, Lagerort, Aktivitaet
 
 
 @admin.register(Lagerort)
@@ -116,3 +117,38 @@ class ArtikelAdmin(admin.ModelAdmin):
     list_per_page = 50
 
     date_hierarchy = "aktualisiert_am"
+
+    def save_model(self, request, obj, form, change):
+        with transaction.atomic():
+            old = None
+            if change:
+                Artikel.objects.filter(pk=obj.pk).update(menge=models.F('menge'))
+                old = Artikel.objects.get(pk=obj.pk).menge
+            super().save_model(request, obj, form, change)
+            if old != obj.menge:
+                Aktivitaet.objects.create(
+                    benutzer=request.user, benutzername=request.user.get_username(),
+                    aktion='menge', artikel=obj, bezeichnung=obj.bezeichnung,
+                    bereich=obj.bereich, lagerort=obj.lagerort.name,
+                    einheit=obj.get_einheit_display(), vorher=old, nachher=obj.menge,
+                )
+
+
+@admin.register(Aktivitaet)
+class AktivitaetAdmin(admin.ModelAdmin):
+    list_display = ('erstellt_am', 'benutzername', 'aktion', 'bezeichnung', 'vorher', 'nachher')
+    list_filter = ('aktion', 'bereich')
+    search_fields = ('bezeichnung', 'benutzername')
+    readonly_fields = tuple(field.name for field in Aktivitaet._meta.fields)
+
+    def has_view_permission(self, request, obj=None):
+        return request.user.has_perm('lager.view_all_aktivitaet')
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False

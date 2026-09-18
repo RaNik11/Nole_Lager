@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Aktivitäten | NOLE Lagerverwaltung{% endblock %}
+{% block content %}
+<section class="page-heading">
+    <p class="eyebrow">VERLAUF</p>
+    <h1>{% if alle %}Alle Aktivitäten{% else %}Meine Aktivitäten{% endif %}</h1>
+    <p>Bestandsänderungen sowie An- und Abmeldungen im Lagerportal.</p>
+</section>
+<form method="get" class="inventory-filter history-filter">
+    <div class="filter-field"><label for="q">Suche</label><input id="q" name="q" value="{{ q }}" placeholder="Artikel oder Benutzer"></div>
+    <div class="filter-field"><label for="bereich">Bereich</label><select id="bereich" name="bereich"><option value="">Alle Bereiche</option>{% for key, label in bereiche %}<option value="{{ key }}" {% if key == gewaehlter_bereich %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+    <div class="filter-field"><label for="aktion">Aktion</label><select id="aktion" name="aktion"><option value="">Alle Aktionen</option>{% for key, label in aktionen %}<option value="{{ key }}" {% if key == aktion %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+    <div class="filter-field"><label for="von">Von</label><input type="date" id="von" name="von" value="{{ von }}"></div>
+    <div class="filter-field"><label for="bis">Bis</label><input type="date" id="bis" name="bis" value="{{ bis }}"></div>
+    <div class="filter-actions"><button class="filter-submit">Filtern</button><a class="filter-reset" href="{% url 'lager:aktivitaeten' %}">Zurücksetzen</a></div>
+</form>
+<section class="inventory-section">
+    <div class="section-heading"><h2>Protokoll</h2><span>{{ page_obj.paginator.count }} Einträge</span></div>
+    <div class="table-container" tabindex="0" role="region" aria-label="Aktivitäten">
+        <table class="inventory-table"><thead><tr><th>Zeitpunkt</th><th>Benutzer</th><th>Aktion</th><th>Artikel</th><th>Bereich / Lagerort</th><th>Vorher</th><th>Änderung</th><th>Nachher</th></tr></thead>
+        <tbody>{% for eintrag in page_obj %}<tr>
+            <td>{{ eintrag.erstellt_am|date:"d.m.Y H:i:s" }}</td><td>{{ eintrag.benutzername }}</td><td>{{ eintrag.get_aktion_display }}</td>
+            <td>{{ eintrag.bezeichnung|default:"—" }}</td><td>{{ eintrag.get_bereich_display|default:"—" }}<small>{{ eintrag.lagerort }}</small></td>
+            <td>{{ eintrag.vorher|default_if_none:"—" }}</td><td>{% if eintrag.differenz > 0 %}+{% endif %}{{ eintrag.differenz|default_if_none:"—" }}</td><td>{{ eintrag.nachher|default_if_none:"—" }} {{ eintrag.einheit }}</td>
+        </tr>{% empty %}<tr><td colspan="8" class="empty-table">Keine Aktivitäten gefunden.</td></tr>{% endfor %}</tbody></table>
+    </div>
+    <nav class="pagination" aria-label="Seitennavigation">
+        <span>Seite {{ page_obj.number }} von {{ page_obj.paginator.num_pages }}</span>
+        <div class="pagination-buttons">
+            {% if page_obj.has_previous %}<a class="pagination-button" href="?{{ filter_query }}&page={{ page_obj.previous_page_number }}">Zurück</a>{% endif %}
+            {% if page_obj.has_next %}<a class="pagination-button" href="?{{ filter_query }}&page={{ page_obj.next_page_number }}">Weiter</a>{% endif %}
+        </div>
+    </nav>
+</section>
+{% endblock %}

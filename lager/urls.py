@@ -6,6 +6,7 @@ from . import views
 app_name = "lager"
 
 urlpatterns = [
+    path('aktivitaeten/', views.aktivitaeten, name='aktivitaeten'),
     path(
         "",
         views.home,

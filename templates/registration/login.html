@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Anmelden | NOLE Lagerverwaltung{% endblock %}
+{% block content %}
+<section class="login-card">
+    <p class="eyebrow">NOLE SERVICE GMBH</p>
+    <h1>Willkommen zurück.</h1>
+    <p>Melde dich an, um auf den Lagerbestand zuzugreifen.</p>
+    <form method="post" action="{% url 'login' %}" class="login-form">
+        {% csrf_token %}
+        {% if form.errors %}<p class="auth-error" role="alert">Anmeldung nicht möglich. Bitte Benutzername und Passwort prüfen.</p>{% endif %}
+        <label for="id_username">Benutzername</label>
+        <input id="id_username" name="username" value="{{ form.username.value|default_if_none:'' }}" autocomplete="username" required autofocus maxlength="150">
+        <label for="id_password">Passwort</label>
+        <input id="id_password" name="password" type="password" autocomplete="current-password" required>
+        <input type="hidden" name="next" value="{{ next }}">
+        <button class="filter-submit" type="submit">Anmelden</button>
+    </form>
+    <p class="login-note">Zugangsdaten erhältst du von der Lagerverwaltung.</p>
+</section>
+{% endblock %}

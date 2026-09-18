@@ -1,4 +1,5 @@
 from decimal import Decimal
+from django.conf import settings
 
 from django.core.validators import MinValueValidator
 from django.db import models
@@ -235,3 +236,38 @@ class Artikel(models.Model):
         ]
     def __str__(self):
         return self.bezeichnung
+
+
+class Aktivitaet(models.Model):
+    class Aktion(models.TextChoices):
+        MENGE = "menge", "Bestandsänderung"
+        LOGIN = "login", "Anmeldung"
+        LOGOUT = "logout", "Abmeldung"
+
+    benutzer = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
+    benutzername = models.CharField(max_length=150)
+    aktion = models.CharField(max_length=12, choices=Aktion.choices)
+    artikel = models.ForeignKey(Artikel, null=True, blank=True, on_delete=models.PROTECT)
+    bezeichnung = models.CharField(max_length=255, blank=True)
+    bereich = models.CharField(max_length=20, choices=Artikel.Bereich.choices, blank=True)
+    lagerort = models.CharField(max_length=100, blank=True)
+    einheit = models.CharField(max_length=20, blank=True)
+    vorher = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
+    nachher = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
+    erstellt_am = models.DateTimeField(auto_now_add=True, db_index=True)
+
+    class Meta:
+        ordering = ['-erstellt_am', '-pk']
+        verbose_name = 'Aktivität'
+        verbose_name_plural = 'Aktivitäten'
+        default_permissions = ('view',)
+        permissions = [('view_all_aktivitaet', 'Alle Aktivitäten ansehen')]
+
+    @property
+    def differenz(self):
+        if self.vorher is None or self.nachher is None:
+            return None
+        return self.nachher - self.vorher
+
+    def __str__(self):
+        return f'{self.benutzername}: {self.get_aktion_display()} {self.bezeichnung}'

@@ -1,4 +1,8 @@
 from decimal import Decimal
+from django.contrib.auth.decorators import login_required
+from django.contrib.auth.views import redirect_to_login
+from django.utils import timezone
+from django.utils.dateparse import parse_date
 
 from django.core.paginator import Paginator
 from django.db import models, transaction
@@ -12,7 +16,7 @@ from django.shortcuts import (
 from django.urls import reverse
 from django.views.decorators.http import require_POST
 
-from .models import Artikel
+from .models import Artikel, Aktivitaet
 
 
 BEREICHE = {
@@ -200,15 +204,34 @@ def menge_aendern(
     artikel_id,
     aktion,
 ):
+    if not request.user.is_authenticated:
+        if request.headers.get('x-requested-with') == 'XMLHttpRequest':
+            return JsonResponse({'ok': False, 'fehler': 'Bitte erneut anmelden.'}, status=401)
+        return redirect_to_login(reverse('lager:bereich', kwargs={'bereich': bereich}))
+    if not request.user.has_perm('lager.change_artikel'):
+        return JsonResponse({'ok': False, 'fehler': 'Keine Berechtigung zur Bestandsänderung.'}, status=403)
     if bereich not in BEREICHE:
         raise Http404("Bereich nicht gefunden")
 
     if aktion not in {"plus", "minus"}:
         raise Http404("Aktion nicht gefunden")
 
+    # UPDATE zuerst: auch SQLite serialisiert damit parallele Schreibzugriffe.
     with transaction.atomic():
+        eligible = Artikel.objects.filter(
+            pk=artikel_id, bereich=BEREICHE[bereich]['modell_wert'],
+            menge__isnull=False,
+        )
+        delta = Decimal('1') if aktion == 'plus' else Decimal('-1')
+        if aktion == 'minus':
+            eligible = eligible.filter(menge__gte=1)
+        else:
+            eligible = eligible.filter(menge__lte=Decimal('9999999998.99'))
+        changed = eligible.update(menge=models.F('menge') + delta, aktualisiert_am=timezone.now())
+        if not changed:
+            return JsonResponse({'ok': False, 'fehler': 'Menge nicht änderbar: Artikel fehlt, Menge unklar oder Bestandsgrenze erreicht. Bitte Seite aktualisieren.'}, status=409)
         artikel = get_object_or_404(
-            Artikel.objects.select_for_update(),
+            Artikel.objects.select_related('lagerort'),
             pk=artikel_id,
             bereich=BEREICHE[bereich]["modell_wert"],
         )
@@ -225,17 +248,12 @@ def menge_aendern(
                 status=400,
             )
 
-        if aktion == "plus":
-            artikel.menge += Decimal("1")
-
-        elif artikel.menge > 0:
-            artikel.menge -= Decimal("1")
-
-        artikel.save(
-            update_fields=[
-                "menge",
-                "aktualisiert_am",
-            ]
+        Aktivitaet.objects.create(
+            benutzer=request.user, benutzername=request.user.get_username(),
+            aktion='menge', artikel=artikel, bezeichnung=artikel.bezeichnung,
+            bereich=artikel.bereich, lagerort=artikel.lagerort.name,
+            einheit=artikel.get_einheit_display(),
+            vorher=artikel.menge - delta, nachher=artikel.menge,
         )
 
     mit_einheit = bereich in {
@@ -254,7 +272,8 @@ def menge_aendern(
                     artikel,
                     mit_einheit=mit_einheit,
                 ),
-                "kann_reduzieren": artikel.menge > 0,
+                "kann_reduzieren": artikel.menge >= 1,
+                "kann_erhoehen": artikel.menge <= Decimal('9999999998.99'),
             }
         )
 
@@ -276,6 +295,7 @@ def menge_aendern(
     return redirect(ziel)
 
 
+@login_required
 def home(request, bereich="aussen"):
     if bereich not in BEREICHE:
         raise Http404("Bereich nicht gefunden")
@@ -396,3 +416,37 @@ def home(request, bereich="aussen"):
             ),
         },
     )
+
+
+@login_required
+def aktivitaeten(request):
+    liste = Aktivitaet.objects.all()
+    alle = request.user.has_perm('lager.view_all_aktivitaet')
+    if not alle:
+        liste = liste.filter(benutzer=request.user)
+    q = request.GET.get('q', '').strip()
+    bereich = request.GET.get('bereich', '')
+    aktion = request.GET.get('aktion', '')
+    von = request.GET.get('von', '')
+    bis = request.GET.get('bis', '')
+    if q:
+        liste = liste.filter(Q(bezeichnung__icontains=q) | Q(benutzername__icontains=q))
+    if bereich:
+        liste = liste.filter(bereich=bereich)
+    if aktion:
+        liste = liste.filter(aktion=aktion)
+    for value, lookup in [(von, 'erstellt_am__date__gte'), (bis, 'erstellt_am__date__lte')]:
+        try:
+            date = parse_date(value)
+        except ValueError:
+            date = None
+        if date:
+            liste = liste.filter(**{lookup: date})
+    page = Paginator(liste, 10).get_page(request.GET.get('page'))
+    params = request.GET.copy()
+    params.pop('page', None)
+    return render(request, 'lager/aktivitaeten.html', {
+        'page_obj': page, 'alle': alle, 'q': q, 'gewaehlter_bereich': bereich,
+        'aktion': aktion, 'von': von, 'bis': bis, 'filter_query': params.urlencode(),
+        'bereiche': Artikel.Bereich.choices, 'aktionen': Aktivitaet.Aktion.choices,
+    })

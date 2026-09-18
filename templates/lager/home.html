@@ -155,7 +155,7 @@
                                 >
                                     {% if forloop.counter == bereich.mengen_spalte %}
                                         <div class="quantity-control">
-                                            {% if zeile.artikel.menge is not None %}
+                                            {% if zeile.artikel.menge is not None and perms.lager.change_artikel %}
                                                 <form
                                                     method="post"
                                                     class="quantity-form"
@@ -175,7 +175,7 @@
                                                         class="quantity-button quantity-minus"
                                                         aria-label="Menge von {{ zeile.artikel.bezeichnung }} reduzieren"
                                                         title="Menge reduzieren"
-                                                        {% if zeile.artikel.menge == 0 %}
+                                                        {% if zeile.artikel.menge < 1 %}
                                                             disabled
                                                         {% endif %}
                                                     >
@@ -312,7 +312,7 @@
     </section>
 
     <script
-        src="{% static 'js/inventory.js' %}?v=2"
+        src="{% static 'js/inventory.js' %}?v=3"
         defer
     ></script>
 {% endblock %}
