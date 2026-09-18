@@ -1,0 +1,54 @@
+{% load static %}
+
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1.0"
+    >
+
+    <title>
+        {% block title %}
+            NOLE Lagerverwaltung
+        {% endblock %}
+    </title>
+
+ <link rel="stylesheet" href="{% static 'css/style.css' %}?v=10">
+</head>
+
+<body>
+    <header class="header">
+        <div class="header-content">
+            <a class="logo" href="{% url 'lager:home' %}">
+                NOLE
+                <span>Lagerverwaltung</span>
+            </a>
+
+            <nav class="navigation" aria-label="Hauptnavigation">
+    <a href="{% url 'lager:home' %}">
+        Lagerübersicht
+    </a>
+
+    <a href="{% url 'admin:index' %}">
+        Administration
+    </a>
+</nav>
+        </div>
+    </header>
+
+    <main class="main-content">
+        {% block content %}
+        {% endblock %}
+    </main>
+
+    <footer class="footer">
+        <div class="footer-content">
+            <span>NOLE Service GmbH</span>
+            <span>Lagerverwaltung</span>
+        </div>
+    </footer>
+</body>
+</html>

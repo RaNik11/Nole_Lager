@@ -1,0 +1,318 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}
+    {{ bereich.titel }} | NOLE Lagerverwaltung
+{% endblock %}
+
+{% block content %}
+    <section class="page-heading">
+        <p class="eyebrow">NOLE SERVICE GMBH</p>
+        <h1>Lagerübersicht</h1>
+    </section>
+
+    <nav
+        class="bestand-navigation"
+        aria-label="Bestandsbereiche"
+    >
+        {% for key, eintrag in bereiche.items %}
+            <a
+                href="{% url 'lager:bereich' key %}"
+                class="bestand-tab{% if key == aktiver_bereich %} is-active{% endif %}"
+                {% if key == aktiver_bereich %}
+                    aria-current="page"
+                {% endif %}
+            >
+                {{ eintrag.titel }}
+            </a>
+        {% endfor %}
+    </nav>
+
+    <form
+        method="get"
+        class="inventory-filter"
+        autocomplete="off"
+    >
+        <div class="filter-field filter-search">
+            <label for="q">Suche</label>
+
+            <input
+                type="search"
+                id="q"
+                name="q"
+                value="{{ suche }}"
+                placeholder="Bezeichnung, Nummer, Hersteller ..."
+            >
+        </div>
+
+        <div class="filter-field">
+            <label for="lagerort">Lagerort</label>
+
+            <select id="lagerort" name="lagerort">
+                <option value="">Alle Lagerorte</option>
+
+                {% for eintrag in lagerorte %}
+                    <option
+                        value="{{ eintrag }}"
+                        {% if eintrag == gewaehlter_lagerort %}
+                            selected
+                        {% endif %}
+                    >
+                        {{ eintrag }}
+                    </option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="filter-field">
+            <label for="typ">Typ</label>
+
+            <select id="typ" name="typ">
+                <option value="">Alle Typen</option>
+
+                {% for eintrag in typen %}
+                    <option
+                        value="{{ eintrag }}"
+                        {% if eintrag == gewaehlter_typ %}
+                            selected
+                        {% endif %}
+                    >
+                        {{ eintrag }}
+                    </option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="filter-actions">
+            <button
+                type="submit"
+                class="filter-submit"
+            >
+                Suchen
+            </button>
+
+            {% if filter_aktiv %}
+                <a
+                    href="{% url 'lager:bereich' aktiver_bereich %}"
+                    class="filter-reset"
+                >
+                    Zurücksetzen
+                </a>
+            {% endif %}
+        </div>
+    </form>
+
+    <section class="inventory-section bestand-section">
+        <header class="section-heading">
+            <div>
+                <p class="eyebrow">
+                    {% if aktiver_bereich == "fehlende" %}
+                        NICHT GEFUNDENE ARTIKEL
+                    {% else %}
+                        LAGERBESTAND
+                    {% endif %}
+                </p>
+
+                <h2>{{ bereich.titel }}</h2>
+            </div>
+
+            <span>
+                {% if anzahl %}
+                    {{ page_obj.start_index }}–{{ page_obj.end_index }}
+                    von {{ anzahl }}
+                {% else %}
+                    0 Einträge
+                {% endif %}
+            </span>
+        </header>
+
+        <div
+            class="table-container"
+            tabindex="0"
+            role="region"
+            aria-label="Tabelle {{ bereich.titel }}"
+        >
+            <table class="inventory-table bestand-table">
+                <thead>
+                    <tr>
+                        {% for spalte in bereich.spalten %}
+                            <th
+                                scope="col"
+                                class="{% if forloop.counter == bereich.mengen_spalte %}quantity-column{% endif %}"
+                            >
+                                {{ spalte }}
+                            </th>
+                        {% endfor %}
+                    </tr>
+                </thead>
+
+                <tbody>
+                    {% for zeile in zeilen %}
+                        <tr>
+                            {% for wert in zeile.werte %}
+                                <td
+                                    class="{% if forloop.counter == bereich.mengen_spalte %}quantity-column{% endif %}"
+                                >
+                                    {% if forloop.counter == bereich.mengen_spalte %}
+                                        <div class="quantity-control">
+                                            {% if zeile.artikel.menge is not None %}
+                                                <form
+                                                    method="post"
+                                                    class="quantity-form"
+                                                    data-action="minus"
+                                                    action="{% url 'lager:menge_aendern' aktiver_bereich zeile.artikel.pk 'minus' %}"
+                                                >
+                                                    {% csrf_token %}
+
+                                                    <input
+                                                        type="hidden"
+                                                        name="return_query"
+                                                        value="{{ current_query }}"
+                                                    >
+
+                                                    <button
+                                                        type="submit"
+                                                        class="quantity-button quantity-minus"
+                                                        aria-label="Menge von {{ zeile.artikel.bezeichnung }} reduzieren"
+                                                        title="Menge reduzieren"
+                                                        {% if zeile.artikel.menge == 0 %}
+                                                            disabled
+                                                        {% endif %}
+                                                    >
+                                                        <span aria-hidden="true">−</span>
+                                                    </button>
+                                                </form>
+
+                                                <span
+                                                    class="quantity-value"
+                                                    aria-live="polite"
+                                                >
+                                                    {{ wert }}
+                                                </span>
+
+                                                <form
+                                                    method="post"
+                                                    class="quantity-form"
+                                                    data-action="plus"
+                                                    action="{% url 'lager:menge_aendern' aktiver_bereich zeile.artikel.pk 'plus' %}"
+                                                >
+                                                    {% csrf_token %}
+
+                                                    <input
+                                                        type="hidden"
+                                                        name="return_query"
+                                                        value="{{ current_query }}"
+                                                    >
+
+                                                    <button
+                                                        type="submit"
+                                                        class="quantity-button quantity-plus"
+                                                        aria-label="Menge von {{ zeile.artikel.bezeichnung }} erhöhen"
+                                                        title="Menge erhöhen"
+                                                    >
+                                                        <span aria-hidden="true">+</span>
+                                                    </button>
+                                                </form>
+                                            {% else %}
+                                                <span class="quantity-value is-unclear">
+                                                    {{ wert }}
+                                                </span>
+                                            {% endif %}
+                                        </div>
+                                    {% else %}
+                                        {{ wert|default_if_none:"—" }}
+                                    {% endif %}
+                                </td>
+                            {% endfor %}
+                        </tr>
+
+                    {% empty %}
+                        <tr>
+                            <td
+                                colspan="{{ bereich.spalten|length }}"
+                                class="empty-table"
+                            >
+                                {% if filter_aktiv %}
+                                    Keine passenden Einträge gefunden.
+                                {% else %}
+                                    Noch keine Daten für diesen Bereich geladen.
+                                {% endif %}
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        {% if page_obj.paginator.num_pages > 1 %}
+            <nav
+                class="pagination"
+                aria-label="Seitennavigation"
+            >
+                <div class="pagination-info">
+                    Seite {{ page_obj.number }}
+                    von {{ page_obj.paginator.num_pages }}
+                </div>
+
+                <div class="pagination-buttons">
+                    {% if page_obj.has_previous %}
+                        <a
+                            class="pagination-button"
+                            href="?{% if filter_query %}{{ filter_query }}&{% endif %}page={{ page_obj.previous_page_number }}"
+                        >
+                            Zurück
+                        </a>
+                    {% else %}
+                        <span
+                            class="pagination-button is-disabled"
+                            aria-disabled="true"
+                        >
+                            Zurück
+                        </span>
+                    {% endif %}
+
+                    {% for nummer in page_obj.paginator.page_range %}
+                        {% if nummer == page_obj.number %}
+                            <span
+                                class="pagination-number is-active"
+                                aria-current="page"
+                            >
+                                {{ nummer }}
+                            </span>
+
+                        {% elif nummer >= page_obj.number|add:"-2" and nummer <= page_obj.number|add:"2" %}
+                            <a
+                                class="pagination-number"
+                                href="?{% if filter_query %}{{ filter_query }}&{% endif %}page={{ nummer }}"
+                                aria-label="Seite {{ nummer }}"
+                            >
+                                {{ nummer }}
+                            </a>
+                        {% endif %}
+                    {% endfor %}
+
+                    {% if page_obj.has_next %}
+                        <a
+                            class="pagination-button"
+                            href="?{% if filter_query %}{{ filter_query }}&{% endif %}page={{ page_obj.next_page_number }}"
+                        >
+                            Weiter
+                        </a>
+                    {% else %}
+                        <span
+                            class="pagination-button is-disabled"
+                            aria-disabled="true"
+                        >
+                            Weiter
+                        </span>
+                    {% endif %}
+                </div>
+            </nav>
+        {% endif %}
+    </section>
+
+    <script
+        src="{% static 'js/inventory.js' %}?v=2"
+        defer
+    ></script>
+{% endblock %}
