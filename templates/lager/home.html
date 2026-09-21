@@ -190,10 +190,10 @@
         <header class="section-heading">
             <div>
                 <p class="eyebrow">
-                    {% if aktiver_bereich == "innen" %}
-                        LAGERBESTAND
+                    {% if aktiver_bereich == "fehlende" %}
+                        NICHT GEFUNDENE ARTIKEL
                     {% else %}
-                        WERKZEUGE
+                        LAGERBESTAND
                     {% endif %}
                 </p>
 
@@ -238,7 +238,10 @@
                                     class="{% if forloop.counter == bereich.mengen_spalte %}quantity-column{% endif %}"
                                 >
                                     {% if forloop.counter == bereich.mengen_spalte %}
-                                        <div class="quantity-control">
+                                        <div
+                                            class="quantity-control{% if zeile.artikel.menge is not None and perms.lager.change_artikel %} is-editable{% else %} is-readonly{% endif %}"
+                                            data-article-id="{{ zeile.artikel.pk }}"
+                                        >
                                             {% if zeile.artikel.menge is not None and perms.lager.change_artikel %}
                                                 <form
                                                     method="post"
@@ -335,6 +338,153 @@
             </table>
         </div>
 
+        <div class="inventory-cards" aria-label="{{ bereich.titel }}">
+            {% for zeile in zeilen %}
+                <article class="inventory-card">
+                    <div class="inventory-card-main">
+                        <div class="inventory-card-title-row">
+                            <div class="inventory-card-title">
+                                <a
+                                    href="{% url 'lager:artikel_detail' zeile.artikel.pk %}"
+                                    class="artikel-detail-link"
+                                >
+                                    {{ zeile.werte.0|default_if_none:"—" }}
+                                </a>
+
+                                <span class="inventory-card-meta">
+                                    {% if aktiver_bereich == "innen" or aktiver_bereich == "fehlende" %}
+                                        {{ zeile.werte.4|default_if_none:"—" }}
+                                    {% else %}
+                                        {{ zeile.werte.2|default_if_none:"—" }}
+                                    {% endif %}
+                                    {% if zeile.artikel.typ %}
+                                        · {{ zeile.artikel.typ }}
+                                    {% endif %}
+                                </span>
+                            </div>
+                        </div>
+
+                        <div class="mobile-quantity-block">
+                            <span class="mobile-quantity-label">Menge</span>
+
+                            <div
+                                class="quantity-control quantity-control-mobile{% if zeile.artikel.menge is not None and perms.lager.change_artikel %} is-editable{% else %} is-readonly{% endif %}"
+                                data-article-id="{{ zeile.artikel.pk }}"
+                            >
+                                {% if zeile.artikel.menge is not None and perms.lager.change_artikel %}
+                                    <form
+                                        method="post"
+                                        class="quantity-form"
+                                        data-action="minus"
+                                        action="{% url 'lager:menge_aendern' aktiver_bereich zeile.artikel.pk 'minus' %}"
+                                    >
+                                        {% csrf_token %}
+
+                                        <input
+                                            type="hidden"
+                                            name="return_query"
+                                            value="{{ current_query }}"
+                                        >
+
+                                        <button
+                                            type="submit"
+                                            class="quantity-button quantity-minus"
+                                            aria-label="Menge von {{ zeile.artikel.bezeichnung }} reduzieren"
+                                            title="Menge reduzieren"
+                                            {% if zeile.artikel.menge < 1 %}disabled{% endif %}
+                                        >
+                                            <span aria-hidden="true">−</span>
+                                        </button>
+                                    </form>
+
+                                    <span class="quantity-value" aria-live="polite">
+                                        {% if aktiver_bereich == "innen" or aktiver_bereich == "fehlende" %}
+                                            {{ zeile.werte.2 }}
+                                        {% else %}
+                                            {{ zeile.werte.4 }}
+                                        {% endif %}
+                                    </span>
+
+                                    <form
+                                        method="post"
+                                        class="quantity-form"
+                                        data-action="plus"
+                                        action="{% url 'lager:menge_aendern' aktiver_bereich zeile.artikel.pk 'plus' %}"
+                                    >
+                                        {% csrf_token %}
+
+                                        <input
+                                            type="hidden"
+                                            name="return_query"
+                                            value="{{ current_query }}"
+                                        >
+
+                                        <button
+                                            type="submit"
+                                            class="quantity-button quantity-plus"
+                                            aria-label="Menge von {{ zeile.artikel.bezeichnung }} erhöhen"
+                                            title="Menge erhöhen"
+                                        >
+                                            <span aria-hidden="true">+</span>
+                                        </button>
+                                    </form>
+                                {% else %}
+                                    <span class="quantity-value is-unclear">
+                                        {% if aktiver_bereich == "innen" or aktiver_bereich == "fehlende" %}
+                                            {{ zeile.werte.2 }}
+                                        {% else %}
+                                            {{ zeile.werte.4 }}
+                                        {% endif %}
+                                    </span>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+
+                    <details class="inventory-card-details">
+                        <summary>Details</summary>
+
+                        <dl class="inventory-card-data">
+                            {% if aktiver_bereich == "innen" or aktiver_bereich == "fehlende" %}
+                                <div><dt>Einheit</dt><dd>{{ zeile.werte.1 }}</dd></div>
+                                <div><dt>Vorräte/Maschinen</dt><dd>{{ zeile.werte.3 }}</dd></div>
+                                <div><dt>Lagerort</dt><dd>{{ zeile.werte.4 }}</dd></div>
+                                <div><dt>Bezug</dt><dd>{{ zeile.werte.5 }}</dd></div>
+                                <div><dt>Inventarnummer StB</dt><dd>{{ zeile.werte.6 }}</dd></div>
+                            {% elif aktiver_bereich == "werkzeuge" %}
+                                <div><dt>Bezug</dt><dd>{{ zeile.werte.1 }}</dd></div>
+                                <div><dt>Lagerort</dt><dd>{{ zeile.werte.2 }}</dd></div>
+                                <div><dt>Typ</dt><dd>{{ zeile.werte.3 }}</dd></div>
+                                <div><dt>Inventarnummer</dt><dd>{{ zeile.werte.5 }}</dd></div>
+                                <div><dt>Serien-/Gerätenummer</dt><dd>{{ zeile.werte.6 }}</dd></div>
+                                <div><dt>Hersteller/Lieferant</dt><dd>{{ zeile.werte.7 }}</dd></div>
+                                <div><dt>Funktionsfähig</dt><dd>{{ zeile.werte.8 }}</dd></div>
+                                <div><dt>Defekt</dt><dd>{{ zeile.werte.9 }}</dd></div>
+                                <div><dt>Schrott</dt><dd>{{ zeile.werte.10 }}</dd></div>
+                            {% else %}
+                                <div><dt>Bezug</dt><dd>{{ zeile.werte.1 }}</dd></div>
+                                <div><dt>Lagerort</dt><dd>{{ zeile.werte.2 }}</dd></div>
+                                <div><dt>Typ</dt><dd>{{ zeile.werte.3 }}</dd></div>
+                                <div><dt>Gerätenr.</dt><dd>{{ zeile.werte.5 }}</dd></div>
+                                <div><dt>Hersteller/Lieferant</dt><dd>{{ zeile.werte.6 }}</dd></div>
+                                <div><dt>Funktionsfähig</dt><dd>{{ zeile.werte.7 }}</dd></div>
+                                <div><dt>Defekt</dt><dd>{{ zeile.werte.8 }}</dd></div>
+                                <div><dt>Schrott</dt><dd>{{ zeile.werte.9 }}</dd></div>
+                            {% endif %}
+                        </dl>
+                    </details>
+                </article>
+            {% empty %}
+                <div class="mobile-empty-state">
+                    {% if filter_aktiv %}
+                        Keine passenden Einträge gefunden.
+                    {% else %}
+                        Noch keine Daten für diesen Bereich geladen.
+                    {% endif %}
+                </div>
+            {% endfor %}
+        </div>
+
         {% if page_obj.paginator.num_pages > 1 %}
             <nav
                 class="pagination"
@@ -402,8 +552,15 @@
         {% endif %}
     </section>
 
+    <div
+        class="inventory-toast"
+        role="status"
+        aria-live="polite"
+        aria-atomic="true"
+    ></div>
+
     <script
-        src="{% static 'js/inventory.js' %}?v=3"
+        src="{% static 'js/inventory.js' %}?v=4"
         defer
     ></script>
 {% endblock %}
