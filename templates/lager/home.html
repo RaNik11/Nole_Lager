@@ -6,6 +6,58 @@
 {% endblock %}
 
 {% block content %}
+    <style>
+        .artikel-detail-link {
+            color: inherit;
+            text-decoration: none;
+            font-weight: 600;
+            border-radius: 7px;
+            transition:
+                color 150ms ease,
+                background-color 150ms ease;
+        }
+
+        .artikel-detail-link:hover {
+            color: #168451;
+            text-decoration: underline;
+            text-underline-offset: 3px;
+        }
+
+        .excel-export-button {
+            min-height: 42px;
+            padding: 0 16px;
+
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+
+            border: 1px solid rgba(21, 52, 71, 0.10);
+            border-radius: 12px;
+
+            background: rgba(32, 168, 102, 0.10);
+            color: #147647;
+
+            font-size: 13px;
+            font-weight: 700;
+            text-decoration: none;
+
+            transition:
+                background-color 150ms ease,
+                border-color 150ms ease,
+                transform 150ms ease;
+        }
+
+        .excel-export-button:hover {
+            background: rgba(32, 168, 102, 0.17);
+            border-color: rgba(32, 168, 102, 0.24);
+        }
+
+        .excel-export-button:active {
+            transform: scale(0.985);
+        }
+    </style>
+
     <section class="page-heading">
         <p class="eyebrow">NOLE SERVICE GMBH</p>
         <h1>Lagerübersicht</h1>
@@ -64,24 +116,47 @@
             </select>
         </div>
 
-        <div class="filter-field">
-            <label for="typ">Typ</label>
+        {% if aktiver_bereich == "innen" %}
+            <div class="filter-field">
+                <label for="art">Kategorie</label>
 
-            <select id="typ" name="typ">
-                <option value="">Alle Typen</option>
+                <select id="art" name="art">
+                    <option value="">Alle Kategorien</option>
 
-                {% for eintrag in typen %}
-                    <option
-                        value="{{ eintrag }}"
-                        {% if eintrag == gewaehlter_typ %}
-                            selected
-                        {% endif %}
-                    >
-                        {{ eintrag }}
-                    </option>
-                {% endfor %}
-            </select>
-        </div>
+                    {% for wert, label in kategorien %}
+                        <option
+                            value="{{ wert }}"
+                            {% if wert == gewaehlte_art %}
+                                selected
+                            {% endif %}
+                        >
+                            {{ label }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+        {% endif %}
+
+        {% if aktiver_bereich == "werkzeuge" %}
+            <div class="filter-field">
+                <label for="typ">Typ</label>
+
+                <select id="typ" name="typ">
+                    <option value="">Alle Typen</option>
+
+                    {% for eintrag in typen %}
+                        <option
+                            value="{{ eintrag }}"
+                            {% if eintrag == gewaehlter_typ %}
+                                selected
+                            {% endif %}
+                        >
+                            {{ eintrag }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+        {% endif %}
 
         <div class="filter-actions">
             <button
@@ -99,6 +174,15 @@
                     Zurücksetzen
                 </a>
             {% endif %}
+
+            <a
+                href="{% url 'lager:export_excel' aktiver_bereich %}{% if current_query %}?{{ current_query }}{% endif %}"
+                class="excel-export-button"
+                title="Aktuelle Ansicht als Excel exportieren"
+            >
+                <span aria-hidden="true">↓</span>
+                Excel exportieren
+            </a>
         </div>
     </form>
 
@@ -106,10 +190,10 @@
         <header class="section-heading">
             <div>
                 <p class="eyebrow">
-                    {% if aktiver_bereich == "fehlende" %}
-                        NICHT GEFUNDENE ARTIKEL
-                    {% else %}
+                    {% if aktiver_bereich == "innen" %}
                         LAGERBESTAND
+                    {% else %}
+                        WERKZEUGE
                     {% endif %}
                 </p>
 
@@ -219,6 +303,13 @@
                                                 </span>
                                             {% endif %}
                                         </div>
+                                    {% elif forloop.first %}
+                                        <a
+                                            href="{% url 'lager:artikel_detail' zeile.artikel.pk %}"
+                                            class="artikel-detail-link"
+                                        >
+                                            {{ wert|default_if_none:"—" }}
+                                        </a>
                                     {% else %}
                                         {{ wert|default_if_none:"—" }}
                                     {% endif %}

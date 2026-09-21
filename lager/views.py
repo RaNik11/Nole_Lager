@@ -1,54 +1,37 @@
 from decimal import Decimal
+from io import BytesIO
+
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.views import redirect_to_login
-from django.utils import timezone
-from django.utils.dateparse import parse_date
-
 from django.core.paginator import Paginator
 from django.db import models, transaction
 from django.db.models import Q
-from django.http import Http404, JsonResponse
-from django.shortcuts import (
-    get_object_or_404,
-    redirect,
-    render,
-)
+from django.http import Http404, HttpResponse, JsonResponse
+from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
+from django.utils import timezone
+from django.utils.dateparse import parse_date
 from django.views.decorators.http import require_POST
+from openpyxl import Workbook
+from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
+from openpyxl.utils import get_column_letter
 
 from .models import Artikel, Aktivitaet
 
 
 BEREICHE = {
-    "aussen": {
-        "titel": "Bestand Aussen",
-        "modell_wert": Artikel.Bereich.AUSSEN,
-        "mengen_spalte": 5,
-        "spalten": (
-            "Bezeichnung",
-            "Bezug",
-            "Lagerort",
-            "Typ",
-            "Menge",
-            "Gerätenr.",
-            "Hersteller/Lieferant",
-            "Funktionsfähig",
-            "Defekt",
-            "Schrott",
-        ),
-    },
     "innen": {
-        "titel": "Bestand Innen",
+        "titel": "Lager",
         "modell_wert": Artikel.Bereich.INNEN,
         "mengen_spalte": 3,
         "spalten": (
             "Bezeichnung",
             "Einheit",
             "Menge",
-            "Vorräte/Maschinen",
+            "Kategorie",
             "Lagerort",
             "Bezug",
-            "Inventarnummer StB",
+            "Inventarnummer",
         ),
     },
     "werkzeuge": {
@@ -69,21 +52,14 @@ BEREICHE = {
             "Schrott",
         ),
     },
-    "fehlende": {
-        "titel": "Fehlende",
-        "modell_wert": Artikel.Bereich.FEHLENDE,
-        "mengen_spalte": 3,
-        "spalten": (
-            "Bezeichnung",
-            "Einheit",
-            "Menge",
-            "Vorräte/Maschinen",
-            "Lagerort",
-            "Bezug",
-            "Inventarnummer StB",
-        ),
-    },
 }
+
+
+BESTAND_KATEGORIEN = (
+    (Artikel.ArtikelArt.MATERIAL, "Material / Vorräte"),
+    (Artikel.ArtikelArt.WERKZEUG, "Maschinen / Werkzeuge"),
+    (Artikel.ArtikelArt.UNGEKLAERT, "Ungeklärt"),
+)
 
 
 def get_markierungen(artikel):
@@ -124,7 +100,6 @@ def format_decimal(value):
         return "—"
 
     text = format(value.normalize(), "f")
-
     return text.replace(".", ",")
 
 
@@ -141,26 +116,7 @@ def format_menge(artikel, mit_einheit=False):
 
 
 def build_zeile(artikel, bereich):
-    if bereich == "aussen":
-        markierungen = get_markierungen(artikel)
-
-        werte = (
-            artikel.bezeichnung,
-            artikel.bezug or "—",
-            artikel.lagerort.name,
-            artikel.typ or "—",
-            format_menge(
-                artikel,
-                mit_einheit=True,
-            ),
-            artikel.geraetenummer or "—",
-            artikel.hersteller_lieferant or "—",
-            markierungen.get("funktfähig", "—"),
-            markierungen.get("defekt", "—"),
-            markierungen.get("schrott", "—"),
-        )
-
-    elif bereich == "werkzeuge":
+    if bereich == "werkzeuge":
         markierungen = get_markierungen(artikel)
 
         werte = (
@@ -185,7 +141,7 @@ def build_zeile(artikel, bereich):
             artikel.bezeichnung,
             get_einheit(artikel),
             format_menge(artikel),
-            artikel.typ or "—",
+            artikel.get_art_display(),
             artikel.lagerort.name,
             artikel.bezug or "—",
             artikel.inventarnummer or "—",
@@ -197,146 +153,50 @@ def build_zeile(artikel, bereich):
     }
 
 
-@require_POST
-def menge_aendern(
-    request,
-    bereich,
-    artikel_id,
-    aktion,
-):
-    if not request.user.is_authenticated:
-        if request.headers.get('x-requested-with') == 'XMLHttpRequest':
-            return JsonResponse({'ok': False, 'fehler': 'Bitte erneut anmelden.'}, status=401)
-        return redirect_to_login(reverse('lager:bereich', kwargs={'bereich': bereich}))
-    if not request.user.has_perm('lager.change_artikel'):
-        return JsonResponse({'ok': False, 'fehler': 'Keine Berechtigung zur Bestandsänderung.'}, status=403)
-    if bereich not in BEREICHE:
-        raise Http404("Bereich nicht gefunden")
+def get_bereich_key(artikel):
+    if artikel.bereich == Artikel.Bereich.WERKZEUGE:
+        return "werkzeuge"
 
-    if aktion not in {"plus", "minus"}:
-        raise Http404("Aktion nicht gefunden")
-
-    # UPDATE zuerst: auch SQLite serialisiert damit parallele Schreibzugriffe.
-    with transaction.atomic():
-        eligible = Artikel.objects.filter(
-            pk=artikel_id, bereich=BEREICHE[bereich]['modell_wert'],
-            menge__isnull=False,
-        )
-        delta = Decimal('1') if aktion == 'plus' else Decimal('-1')
-        if aktion == 'minus':
-            eligible = eligible.filter(menge__gte=1)
-        else:
-            eligible = eligible.filter(menge__lte=Decimal('9999999998.99'))
-        changed = eligible.update(menge=models.F('menge') + delta, aktualisiert_am=timezone.now())
-        if not changed:
-            return JsonResponse({'ok': False, 'fehler': 'Menge nicht änderbar: Artikel fehlt, Menge unklar oder Bestandsgrenze erreicht. Bitte Seite aktualisieren.'}, status=409)
-        artikel = get_object_or_404(
-            Artikel.objects.select_related('lagerort'),
-            pk=artikel_id,
-            bereich=BEREICHE[bereich]["modell_wert"],
-        )
-
-        if artikel.menge is None:
-            return JsonResponse(
-                {
-                    "ok": False,
-                    "fehler": (
-                        "Die Menge kann nicht automatisch "
-                        "geändert werden."
-                    ),
-                },
-                status=400,
-            )
-
-        Aktivitaet.objects.create(
-            benutzer=request.user, benutzername=request.user.get_username(),
-            aktion='menge', artikel=artikel, bezeichnung=artikel.bezeichnung,
-            bereich=artikel.bereich, lagerort=artikel.lagerort.name,
-            einheit=artikel.get_einheit_display(),
-            vorher=artikel.menge - delta, nachher=artikel.menge,
-        )
-
-    mit_einheit = bereich in {
-        "aussen",
-        "werkzeuge",
-    }
-
-    if (
-        request.headers.get("x-requested-with")
-        == "XMLHttpRequest"
-    ):
-        return JsonResponse(
-            {
-                "ok": True,
-                "menge": format_menge(
-                    artikel,
-                    mit_einheit=mit_einheit,
-                ),
-                "kann_reduzieren": artikel.menge >= 1,
-                "kann_erhoehen": artikel.menge <= Decimal('9999999998.99'),
-            }
-        )
-
-    ziel = reverse(
-        "lager:bereich",
-        kwargs={
-            "bereich": bereich,
-        },
-    )
-
-    return_query = request.POST.get(
-        "return_query",
-        "",
-    )
-
-    if return_query:
-        ziel = f"{ziel}?{return_query}"
-
-    return redirect(ziel)
+    return "innen"
 
 
-@login_required
-def home(request, bereich="aussen"):
+def get_filterwerte(request, bereich):
+    suche = request.GET.get("q", "").strip()
+    lagerort = request.GET.get("lagerort", "").strip()
+    typ = request.GET.get("typ", "").strip()
+    art = request.GET.get("art", "").strip()
+
+    if bereich != "werkzeuge":
+        typ = ""
+
+    if bereich != "innen":
+        art = ""
+
+    return suche, lagerort, typ, art
+
+
+def get_gefilterte_artikel(request, bereich):
     if bereich not in BEREICHE:
         raise Http404("Bereich nicht gefunden")
 
     bereich_daten = BEREICHE[bereich]
+    suche, lagerort, typ, art = get_filterwerte(request, bereich)
 
-    suche = request.GET.get("q", "").strip()
-    lagerort = request.GET.get("lagerort", "").strip()
-    typ = request.GET.get("typ", "").strip()
+    if bereich == "innen":
+        erlaubte_arten = {
+            Artikel.ArtikelArt.MATERIAL,
+            Artikel.ArtikelArt.WERKZEUG,
+            Artikel.ArtikelArt.UNGEKLAERT,
+        }
 
-    basis_queryset = (
+        if art and art not in erlaubte_arten:
+            raise Http404("Kategorie nicht gefunden")
+
+    artikel_liste = (
         Artikel.objects
-        .filter(
-            bereich=bereich_daten["modell_wert"]
-        )
+        .filter(bereich=bereich_daten["modell_wert"])
         .select_related("lagerort")
     )
-
-    lagerorte = (
-        basis_queryset
-        .exclude(lagerort__name="")
-        .order_by("lagerort__name")
-        .values_list(
-            "lagerort__name",
-            flat=True,
-        )
-        .distinct()
-    )
-
-    typen = (
-        basis_queryset
-        .exclude(typ="")
-        .order_by("typ")
-        .values_list(
-            "typ",
-            flat=True,
-        )
-        .distinct()
-    )
-
-    artikel_liste = basis_queryset
 
     if suche:
         artikel_liste = artikel_liste.filter(
@@ -345,12 +205,8 @@ def home(request, bereich="aussen"):
             | Q(typ__icontains=suche)
             | Q(inventarnummer__icontains=suche)
             | Q(geraetenummer__icontains=suche)
-            | Q(
-                hersteller_lieferant__icontains=suche
-            )
-            | Q(
-                mengenangabe_original__icontains=suche
-            )
+            | Q(hersteller_lieferant__icontains=suche)
+            | Q(mengenangabe_original__icontains=suche)
         )
 
     if lagerort:
@@ -358,32 +214,187 @@ def home(request, bereich="aussen"):
             lagerort__name=lagerort
         )
 
-    if typ:
+    if bereich == "werkzeuge" and typ:
         artikel_liste = artikel_liste.filter(
             typ=typ
         )
 
-    artikel_liste = artikel_liste.order_by(
-        models.F("import_zeile").asc(
-            nulls_last=True
-        ),
+    if bereich == "innen" and art:
+        artikel_liste = artikel_liste.filter(
+            art=art
+        )
+
+    return artikel_liste.order_by(
+        models.F("import_zeile").asc(nulls_last=True),
         "pk",
     )
 
-    paginator = Paginator(
-        artikel_liste,
-        10,
+
+@require_POST
+def menge_aendern(
+    request,
+    bereich,
+    artikel_id,
+    aktion,
+):
+    if not request.user.is_authenticated:
+        if request.headers.get("x-requested-with") == "XMLHttpRequest":
+            return JsonResponse(
+                {
+                    "ok": False,
+                    "fehler": "Bitte erneut anmelden.",
+                },
+                status=401,
+            )
+
+        return redirect_to_login(
+            reverse(
+                "lager:bereich",
+                kwargs={"bereich": bereich},
+            )
+        )
+
+    if not request.user.has_perm("lager.change_artikel"):
+        return JsonResponse(
+            {
+                "ok": False,
+                "fehler": "Keine Berechtigung zur Bestandsänderung.",
+            },
+            status=403,
+        )
+
+    if bereich not in BEREICHE:
+        raise Http404("Bereich nicht gefunden")
+
+    if aktion not in {"plus", "minus"}:
+        raise Http404("Aktion nicht gefunden")
+
+    with transaction.atomic():
+        eligible = Artikel.objects.filter(
+            pk=artikel_id,
+            bereich=BEREICHE[bereich]["modell_wert"],
+            menge__isnull=False,
+        )
+
+        delta = Decimal("1") if aktion == "plus" else Decimal("-1")
+
+        if aktion == "minus":
+            eligible = eligible.filter(menge__gte=1)
+        else:
+            eligible = eligible.filter(
+                menge__lte=Decimal("9999999998.99")
+            )
+
+        changed = eligible.update(
+            menge=models.F("menge") + delta,
+            aktualisiert_am=timezone.now(),
+        )
+
+        if not changed:
+            return JsonResponse(
+                {
+                    "ok": False,
+                    "fehler": (
+                        "Menge nicht änderbar: Artikel fehlt, "
+                        "Menge unklar oder Bestandsgrenze erreicht. "
+                        "Bitte Seite aktualisieren."
+                    ),
+                },
+                status=409,
+            )
+
+        artikel = get_object_or_404(
+            Artikel.objects.select_related("lagerort"),
+            pk=artikel_id,
+            bereich=BEREICHE[bereich]["modell_wert"],
+        )
+
+        Aktivitaet.objects.create(
+            benutzer=request.user,
+            benutzername=request.user.get_username(),
+            aktion=Aktivitaet.Aktion.MENGE,
+            artikel=artikel,
+            bezeichnung=artikel.bezeichnung,
+            bereich=artikel.bereich,
+            lagerort=artikel.lagerort.name,
+            einheit=artikel.get_einheit_display(),
+            vorher=artikel.menge - delta,
+            nachher=artikel.menge,
+        )
+
+    mit_einheit = bereich == "werkzeuge"
+
+    if request.headers.get("x-requested-with") == "XMLHttpRequest":
+        return JsonResponse(
+            {
+                "ok": True,
+                "menge": format_menge(
+                    artikel,
+                    mit_einheit=mit_einheit,
+                ),
+                "kann_reduzieren": artikel.menge >= 1,
+                "kann_erhoehen": (
+                    artikel.menge
+                    <= Decimal("9999999998.99")
+                ),
+            }
+        )
+
+    ziel = reverse(
+        "lager:bereich",
+        kwargs={"bereich": bereich},
     )
 
-    page_obj = paginator.get_page(
-        request.GET.get("page")
+    return_query = request.POST.get("return_query", "")
+
+    if return_query:
+        ziel = f"{ziel}?{return_query}"
+
+    return redirect(ziel)
+
+
+@login_required
+def home(request, bereich="innen"):
+    if bereich not in BEREICHE:
+        raise Http404("Bereich nicht gefunden")
+
+    bereich_daten = BEREICHE[bereich]
+    suche, lagerort, typ, art = get_filterwerte(request, bereich)
+
+    basis_queryset = (
+        Artikel.objects
+        .filter(bereich=bereich_daten["modell_wert"])
+        .select_related("lagerort")
     )
+
+    lagerorte = (
+        basis_queryset
+        .exclude(lagerort__name="")
+        .order_by("lagerort__name")
+        .values_list("lagerort__name", flat=True)
+        .distinct()
+    )
+
+    typen = ()
+
+    if bereich == "werkzeuge":
+        typen = (
+            basis_queryset
+            .exclude(typ="")
+            .order_by("typ")
+            .values_list("typ", flat=True)
+            .distinct()
+        )
+
+    kategorien = BESTAND_KATEGORIEN if bereich == "innen" else ()
+
+    artikel_liste = get_gefilterte_artikel(request, bereich)
+
+    paginator = Paginator(artikel_liste, 10)
+    page_obj = paginator.get_page(request.GET.get("page"))
 
     zeilen = [
-        build_zeile(
-            artikel,
-            bereich,
-        )
+        build_zeile(artikel, bereich)
         for artikel in page_obj.object_list
     ]
 
@@ -400,20 +411,148 @@ def home(request, bereich="aussen"):
             "zeilen": zeilen,
             "lagerorte": lagerorte,
             "typen": typen,
+            "kategorien": kategorien,
             "suche": suche,
             "gewaehlter_lagerort": lagerort,
             "gewaehlter_typ": typ,
+            "gewaehlte_art": art,
             "anzahl": paginator.count,
             "page_obj": page_obj,
-            "filter_query": (
-                filter_params.urlencode()
-            ),
-            "current_query": (
-                request.GET.urlencode()
-            ),
+            "filter_query": filter_params.urlencode(),
+            "current_query": request.GET.urlencode(),
             "filter_aktiv": bool(
-                suche or lagerort or typ
+                suche or lagerort or typ or art
             ),
+        },
+    )
+
+
+@login_required
+def export_excel(request, bereich):
+    if bereich not in BEREICHE:
+        raise Http404("Bereich nicht gefunden")
+
+    artikel_liste = list(
+        get_gefilterte_artikel(request, bereich)
+    )
+
+    wb = Workbook()
+    ws = wb.active
+    ws.title = BEREICHE[bereich]["titel"]
+    ws.sheet_view.showGridLines = False
+    ws.freeze_panes = "A2"
+
+    headers = list(BEREICHE[bereich]["spalten"])
+
+    header_fill = PatternFill(
+        fill_type="solid",
+        fgColor="153447",
+    )
+    header_font = Font(
+        color="FFFFFF",
+        bold=True,
+    )
+    imported_font = Font(
+        color="008000",
+    )
+    thin_green = Side(
+        style="thin",
+        color="D5E9DD",
+    )
+
+    for col_index, header in enumerate(headers, start=1):
+        cell = ws.cell(row=1, column=col_index, value=header)
+        cell.fill = header_fill
+        cell.font = header_font
+        cell.alignment = Alignment(
+            horizontal="left",
+            vertical="center",
+        )
+
+    ws.row_dimensions[1].height = 24
+
+    for row_index, artikel in enumerate(artikel_liste, start=2):
+        values = build_zeile(artikel, bereich)["werte"]
+
+        for col_index, value in enumerate(values, start=1):
+            cell = ws.cell(
+                row=row_index,
+                column=col_index,
+                value=value,
+            )
+            cell.font = imported_font
+            cell.alignment = Alignment(
+                vertical="top",
+                wrap_text=True,
+            )
+            cell.border = Border(bottom=thin_green)
+
+    ws.auto_filter.ref = f"A1:{get_column_letter(len(headers))}{max(ws.max_row, 1)}"
+
+    widths = []
+    for col_index, header in enumerate(headers, start=1):
+        max_length = len(str(header))
+
+        for row_index in range(2, ws.max_row + 1):
+            value = ws.cell(row=row_index, column=col_index).value
+            if value is not None:
+                max_length = max(max_length, len(str(value)))
+
+        widths.append(min(max(max_length + 3, 12), 42))
+
+    for col_index, width in enumerate(widths, start=1):
+        ws.column_dimensions[get_column_letter(col_index)].width = width
+
+    output = BytesIO()
+    wb.save(output)
+    output.seek(0)
+
+    timestamp = timezone.localtime().strftime("%Y-%m-%d_%H-%M")
+    dateiname = f"NOLE_{BEREICHE[bereich]['titel']}_{timestamp}.xlsx"
+
+    response = HttpResponse(
+        output.getvalue(),
+        content_type=(
+            "application/vnd.openxmlformats-officedocument."
+            "spreadsheetml.sheet"
+        ),
+    )
+    response["Content-Disposition"] = (
+        f'attachment; filename="{dateiname}"'
+    )
+
+    return response
+
+
+@login_required
+def artikel_detail(request, artikel_id):
+    artikel = get_object_or_404(
+        Artikel.objects.select_related("lagerort"),
+        pk=artikel_id,
+    )
+
+    bereich_key = get_bereich_key(artikel)
+
+    letzte_aktivitaeten = (
+        Aktivitaet.objects
+        .filter(artikel=artikel)
+        .select_related("benutzer")
+        .order_by("-erstellt_am", "-pk")[:8]
+    )
+
+    return render(
+        request,
+        "lager/artikel_detail.html",
+        {
+            "artikel": artikel,
+            "bereich_key": bereich_key,
+            "bereich_titel": BEREICHE[bereich_key]["titel"],
+            "menge_anzeige": format_menge(
+                artikel,
+                mit_einheit=True,
+            ),
+            "einheit_anzeige": get_einheit(artikel),
+            "letzte_aktivitaeten": letzte_aktivitaeten,
         },
     )
 
@@ -421,32 +560,67 @@ def home(request, bereich="aussen"):
 @login_required
 def aktivitaeten(request):
     liste = Aktivitaet.objects.all()
-    alle = request.user.has_perm('lager.view_all_aktivitaet')
+
+    alle = request.user.has_perm("lager.view_all_aktivitaet")
+
     if not alle:
         liste = liste.filter(benutzer=request.user)
-    q = request.GET.get('q', '').strip()
-    bereich = request.GET.get('bereich', '')
-    aktion = request.GET.get('aktion', '')
-    von = request.GET.get('von', '')
-    bis = request.GET.get('bis', '')
+
+    q = request.GET.get("q", "").strip()
+    bereich = request.GET.get("bereich", "")
+    aktion = request.GET.get("aktion", "")
+    von = request.GET.get("von", "")
+    bis = request.GET.get("bis", "")
+
     if q:
-        liste = liste.filter(Q(bezeichnung__icontains=q) | Q(benutzername__icontains=q))
+        liste = liste.filter(
+            Q(bezeichnung__icontains=q)
+            | Q(benutzername__icontains=q)
+        )
+
     if bereich:
         liste = liste.filter(bereich=bereich)
+
     if aktion:
         liste = liste.filter(aktion=aktion)
-    for value, lookup in [(von, 'erstellt_am__date__gte'), (bis, 'erstellt_am__date__lte')]:
+
+    for value, lookup in [
+        (von, "erstellt_am__date__gte"),
+        (bis, "erstellt_am__date__lte"),
+    ]:
         try:
             date = parse_date(value)
         except ValueError:
             date = None
+
         if date:
             liste = liste.filter(**{lookup: date})
-    page = Paginator(liste, 10).get_page(request.GET.get('page'))
+
+    page = Paginator(liste, 10).get_page(
+        request.GET.get("page")
+    )
+
     params = request.GET.copy()
-    params.pop('page', None)
-    return render(request, 'lager/aktivitaeten.html', {
-        'page_obj': page, 'alle': alle, 'q': q, 'gewaehlter_bereich': bereich,
-        'aktion': aktion, 'von': von, 'bis': bis, 'filter_query': params.urlencode(),
-        'bereiche': Artikel.Bereich.choices, 'aktionen': Aktivitaet.Aktion.choices,
-    })
+    params.pop("page", None)
+
+    sichtbare_bereiche = (
+        (Artikel.Bereich.INNEN, "Lager"),
+        (Artikel.Bereich.WERKZEUGE, "Werkzeuge"),
+    )
+
+    return render(
+        request,
+        "lager/aktivitaeten.html",
+        {
+            "page_obj": page,
+            "alle": alle,
+            "q": q,
+            "gewaehlter_bereich": bereich,
+            "aktion": aktion,
+            "von": von,
+            "bis": bis,
+            "filter_query": params.urlencode(),
+            "bereiche": sichtbare_bereiche,
+            "aktionen": Aktivitaet.Aktion.choices,
+        },
+    )

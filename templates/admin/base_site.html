@@ -1,0 +1,30 @@
+{% extends "admin/base.html" %}
+{% load static %}
+
+{% block title %}
+    {% if subtitle %}{{ subtitle }} | {% endif %}
+    {{ title }} | NOLE Administration
+{% endblock %}
+
+{% block extrastyle %}
+    {{ block.super }}
+    <link rel="stylesheet" href="{% static 'css/admin.css' %}?v=2">
+{% endblock %}
+
+{% block branding %}
+    <a href="{% url 'admin:index' %}" class="nole-admin-brand">
+        <span class="nole-admin-brand-dot" aria-hidden="true"></span>
+
+        <span class="nole-admin-brand-copy">
+            <strong>NOLE</strong>
+            <span>Administration</span>
+        </span>
+    </a>
+{% endblock %}
+
+{% block nav-global %}
+    <a href="/" class="nole-back-link">
+        <span aria-hidden="true">←</span>
+        Lagerverwaltung
+    </a>
+{% endblock %}

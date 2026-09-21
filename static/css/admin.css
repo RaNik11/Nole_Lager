@@ -1,0 +1,943 @@
+/* =========================================================
+   NOLE Administration v2
+   Klar, zentriert, leicht bedienbar
+   ========================================================= */
+
+:root {
+    --nole-bg: #f3f5f4;
+    --nole-panel: #ffffff;
+    --nole-panel-soft: #edf1ef;
+    --nole-panel-hover: #f7f9f8;
+
+    --nole-text: #17242a;
+    --nole-muted: #667178;
+
+    --nole-border: rgba(21, 52, 71, 0.11);
+    --nole-border-strong: rgba(21, 52, 71, 0.17);
+
+    --nole-green: #20a866;
+    --nole-green-dark: #178552;
+    --nole-green-soft: rgba(32, 168, 102, 0.11);
+
+    --nole-danger: #a33b3b;
+    --nole-danger-soft: #fff2f2;
+
+    --nole-radius-lg: 22px;
+    --nole-radius-md: 15px;
+    --nole-radius-sm: 12px;
+
+    --nole-shadow:
+        0 1px 2px rgba(15, 23, 42, 0.03),
+        0 8px 24px rgba(15, 23, 42, 0.045);
+}
+
+
+/* =========================================================
+   WICHTIG: alte Django-Seitenleiste komplett entfernen
+   ========================================================= */
+
+#nav-sidebar,
+.toggle-nav-sidebar {
+    display: none !important;
+}
+
+.main,
+.main.shifted {
+    display: block !important;
+}
+
+.main > .content,
+.main.shifted > .content {
+    max-width: none !important;
+    margin-left: 0 !important;
+}
+
+
+/* =========================================================
+   Basis
+   ========================================================= */
+
+html,
+body {
+    background: var(--nole-bg);
+}
+
+body {
+    color: var(--nole-text);
+    font-family:
+        -apple-system,
+        BlinkMacSystemFont,
+        "Segoe UI",
+        Roboto,
+        Helvetica,
+        Arial,
+        sans-serif;
+}
+
+#container {
+    min-width: 0;
+    background: var(--nole-bg);
+}
+
+#content {
+    width: min(1180px, calc(100% - 48px));
+    margin: 0 auto;
+    padding: 42px 0 56px;
+    box-sizing: border-box;
+}
+
+#content-main {
+    width: 100%;
+    float: none;
+}
+
+a:link,
+a:visited {
+    color: var(--nole-text);
+}
+
+a:hover {
+    color: var(--nole-green-dark);
+}
+
+
+/* =========================================================
+   Header
+   ========================================================= */
+
+#header {
+    min-height: 72px;
+    padding: 0 max(24px, calc((100% - 1180px) / 2));
+
+    display: flex;
+    align-items: center;
+    gap: 24px;
+
+    background: rgba(255, 255, 255, 0.96);
+    color: var(--nole-text);
+
+    border-bottom: 1px solid var(--nole-border);
+    box-shadow: none;
+}
+
+#branding {
+    flex: 1 1 auto;
+    min-width: 180px;
+}
+
+#site-name {
+    margin: 0;
+}
+
+.nole-admin-brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+
+    color: var(--nole-text) !important;
+    text-decoration: none !important;
+}
+
+.nole-admin-brand-dot {
+    width: 11px;
+    height: 11px;
+    flex: 0 0 11px;
+
+    border-radius: 999px;
+    background: var(--nole-green);
+    box-shadow: 0 0 0 6px var(--nole-green-soft);
+}
+
+.nole-admin-brand-copy {
+    display: flex;
+    flex-direction: column;
+    line-height: 1;
+}
+
+.nole-admin-brand-copy strong {
+    font-size: 17px;
+    font-weight: 780;
+    letter-spacing: 0.02em;
+}
+
+.nole-admin-brand-copy span {
+    margin-top: 6px;
+
+    color: var(--nole-muted);
+    font-size: 10px;
+    font-weight: 650;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+}
+
+#user-tools {
+    margin: 0 0 0 auto;
+    padding: 0;
+
+    color: var(--nole-muted);
+    font-size: 12px;
+    font-weight: 600;
+
+    white-space: nowrap;
+}
+
+#user-tools a {
+    color: var(--nole-text);
+    border: 0;
+}
+
+.nole-back-link {
+    min-height: 40px;
+    padding: 0 14px;
+
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+
+    border: 1px solid var(--nole-border);
+    border-radius: 12px;
+
+    background: var(--nole-panel-soft);
+    color: var(--nole-text) !important;
+
+    font-size: 12px;
+    font-weight: 680;
+    text-decoration: none !important;
+
+    transition:
+        background-color 150ms ease,
+        border-color 150ms ease,
+        transform 150ms ease;
+}
+
+.nole-back-link:hover {
+    background: #ffffff;
+    border-color: var(--nole-border-strong);
+}
+
+.nole-back-link:active {
+    transform: scale(0.985);
+}
+
+
+/* =========================================================
+   Breadcrumbs
+   ========================================================= */
+
+div.breadcrumbs {
+    padding: 13px max(24px, calc((100% - 1180px) / 2));
+
+    background: #eef1f0;
+    color: var(--nole-muted);
+
+    border-bottom: 1px solid var(--nole-border);
+}
+
+div.breadcrumbs a {
+    color: var(--nole-text);
+}
+
+
+/* =========================================================
+   Dashboard
+   ========================================================= */
+
+.nole-dashboard-shell {
+    width: 100%;
+}
+
+.nole-dashboard-head {
+    margin-bottom: 26px;
+}
+
+.nole-kicker,
+.nole-card-label {
+    margin: 0 0 7px;
+
+    color: var(--nole-green-dark);
+    font-size: 10px;
+    font-weight: 780;
+    letter-spacing: 0.13em;
+    text-transform: uppercase;
+}
+
+.nole-dashboard-head h1 {
+    margin: 0;
+
+    color: var(--nole-text);
+    font-size: clamp(32px, 4vw, 46px);
+    line-height: 1.02;
+    font-weight: 770;
+    letter-spacing: -0.04em;
+}
+
+.nole-dashboard-intro {
+    margin: 11px 0 0;
+
+    color: var(--nole-muted);
+    font-size: 15px;
+    line-height: 1.5;
+}
+
+
+/* =========================================================
+   Hauptkarten
+   ========================================================= */
+
+.nole-admin-grid {
+    display: grid;
+    grid-template-columns: repeat(
+        auto-fit,
+        minmax(min(100%, 420px), 1fr)
+    );
+    gap: 20px;
+}
+
+.nole-admin-card {
+    overflow: hidden;
+
+    border: 1px solid var(--nole-border);
+    border-radius: var(--nole-radius-lg);
+
+    background: var(--nole-panel);
+    box-shadow: var(--nole-shadow);
+}
+
+.nole-admin-card-head {
+    min-height: 74px;
+    padding: 20px 22px;
+
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 18px;
+
+    background: #fafbfa;
+    border-bottom: 1px solid var(--nole-border);
+}
+
+.nole-admin-card-head h2 {
+    margin: 0;
+
+    color: var(--nole-text);
+    font-size: 20px;
+    font-weight: 735;
+    line-height: 1.15;
+    letter-spacing: -0.025em;
+}
+
+.nole-card-count {
+    min-width: 34px;
+    height: 34px;
+    padding: 0 10px;
+
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    border-radius: 999px;
+
+    background: var(--nole-panel-soft);
+    color: var(--nole-muted);
+
+    font-size: 12px;
+    font-weight: 750;
+}
+
+.nole-admin-card-body {
+    padding: 8px;
+}
+
+.nole-admin-item {
+    min-height: 72px;
+    padding: 10px 12px 10px 14px;
+
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 18px;
+
+    border-radius: 14px;
+
+    transition:
+        background-color 150ms ease,
+        transform 150ms ease;
+}
+
+.nole-admin-item + .nole-admin-item {
+    border-top: 1px solid var(--nole-border);
+    border-top-left-radius: 0;
+    border-top-right-radius: 0;
+}
+
+.nole-admin-item:hover {
+    background: var(--nole-panel-hover);
+}
+
+.nole-admin-item-copy {
+    min-width: 0;
+
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.nole-admin-item-title {
+    color: var(--nole-text) !important;
+
+    font-size: 14px;
+    font-weight: 720;
+    line-height: 1.25;
+
+    text-decoration: none !important;
+}
+
+.nole-admin-item-meta {
+    color: var(--nole-muted);
+    font-size: 11px;
+    line-height: 1.3;
+}
+
+.nole-admin-item-actions {
+    flex: 0 0 auto;
+
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.nole-action {
+    width: 40px;
+    height: 40px;
+
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    border: 1px solid var(--nole-border);
+    border-radius: 12px;
+
+    color: var(--nole-text) !important;
+    text-decoration: none !important;
+
+    font-size: 19px;
+    font-weight: 600;
+    line-height: 1;
+
+    transition:
+        background-color 150ms ease,
+        border-color 150ms ease,
+        color 150ms ease,
+        transform 150ms ease;
+}
+
+.nole-action-open {
+    background: #ffffff;
+}
+
+.nole-action-add {
+    background: var(--nole-green-soft);
+    border-color: rgba(32, 168, 102, 0.18);
+    color: var(--nole-green-dark) !important;
+}
+
+.nole-action:hover {
+    border-color: var(--nole-border-strong);
+    background: var(--nole-panel-soft);
+}
+
+.nole-action-add:hover {
+    background: rgba(32, 168, 102, 0.17);
+    border-color: rgba(32, 168, 102, 0.28);
+}
+
+.nole-action:active {
+    transform: scale(0.96);
+}
+
+
+/* =========================================================
+   Letzte Änderungen
+   ========================================================= */
+
+.nole-history {
+    margin-top: 20px;
+
+    overflow: hidden;
+
+    border: 1px solid var(--nole-border);
+    border-radius: var(--nole-radius-lg);
+
+    background: var(--nole-panel);
+    box-shadow: var(--nole-shadow);
+}
+
+.nole-history-head {
+    padding: 18px 22px;
+
+    background: #fafbfa;
+    border-bottom: 1px solid var(--nole-border);
+}
+
+.nole-history-head h2 {
+    margin: 0;
+
+    color: var(--nole-text);
+    font-size: 18px;
+    font-weight: 725;
+    letter-spacing: -0.02em;
+}
+
+.nole-history-list {
+    padding: 8px;
+}
+
+.nole-history-item {
+    min-height: 58px;
+    padding: 8px 12px;
+
+    display: flex;
+    align-items: center;
+    gap: 12px;
+
+    border-radius: 12px;
+}
+
+.nole-history-item + .nole-history-item {
+    border-top: 1px solid var(--nole-border);
+    border-top-left-radius: 0;
+    border-top-right-radius: 0;
+}
+
+.nole-history-item:hover {
+    background: var(--nole-panel-hover);
+}
+
+.nole-history-symbol {
+    width: 34px;
+    height: 34px;
+    flex: 0 0 34px;
+
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    border-radius: 10px;
+
+    background: var(--nole-green-soft);
+    color: var(--nole-green-dark);
+
+    font-size: 16px;
+    font-weight: 750;
+}
+
+.nole-history-copy {
+    min-width: 0;
+
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+.nole-history-copy strong {
+    color: var(--nole-text);
+    font-size: 12px;
+    font-weight: 680;
+}
+
+.nole-history-copy strong a {
+    color: inherit;
+    text-decoration: none;
+}
+
+.nole-history-copy span {
+    color: var(--nole-muted);
+    font-size: 10px;
+}
+
+.nole-history-empty,
+.nole-empty {
+    padding: 24px;
+
+    color: var(--nole-muted);
+    font-size: 13px;
+    text-align: center;
+}
+
+
+/* =========================================================
+   Django Standardseiten: Tabellen
+   ========================================================= */
+
+.module,
+.inline-group,
+#changelist-form,
+#changelist-filter {
+    overflow: hidden;
+
+    border: 1px solid var(--nole-border);
+    border-radius: var(--nole-radius-md);
+
+    background: var(--nole-panel);
+    box-shadow: var(--nole-shadow);
+}
+
+.module {
+    margin-bottom: 18px;
+}
+
+.module h2,
+.module caption,
+.inline-group h2 {
+    margin: 0;
+    padding: 15px 17px;
+
+    background: var(--nole-panel-soft);
+    color: var(--nole-text);
+
+    font-size: 13px;
+    font-weight: 720;
+    text-transform: none;
+}
+
+#changelist table {
+    width: 100%;
+}
+
+#changelist table thead th {
+    padding: 12px;
+
+    background: var(--nole-panel-soft);
+    color: var(--nole-muted);
+
+    border-bottom: 1px solid var(--nole-border);
+
+    font-size: 10px;
+    font-weight: 760;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+}
+
+#changelist table tbody td,
+#changelist table tbody th {
+    padding: 13px 12px;
+
+    color: var(--nole-text);
+    border-bottom: 1px solid var(--nole-border);
+}
+
+#changelist table tbody tr:hover {
+    background: var(--nole-panel-hover);
+}
+
+
+/* =========================================================
+   Filter und Suche
+   ========================================================= */
+
+#changelist-filter {
+    margin-left: 18px;
+}
+
+#changelist-filter h2 {
+    padding: 15px 17px;
+
+    background: var(--nole-panel-soft);
+    color: var(--nole-text);
+
+    font-size: 13px;
+    font-weight: 720;
+}
+
+#changelist-filter li.selected a {
+    color: var(--nole-green-dark);
+    font-weight: 720;
+}
+
+#toolbar {
+    margin-bottom: 14px;
+    padding: 13px;
+
+    border: 1px solid var(--nole-border);
+    border-radius: var(--nole-radius-md);
+
+    background: var(--nole-panel);
+}
+
+
+/* =========================================================
+   Formulare
+   ========================================================= */
+
+.form-row {
+    padding: 15px 17px;
+    border-bottom: 1px solid var(--nole-border);
+}
+
+label {
+    color: var(--nole-text);
+    font-weight: 650;
+}
+
+input[type="text"],
+input[type="password"],
+input[type="email"],
+input[type="url"],
+input[type="number"],
+input[type="search"],
+input[type="date"],
+input[type="time"],
+textarea,
+select,
+.vTextField {
+    min-height: 42px;
+    padding: 9px 12px;
+
+    box-sizing: border-box;
+
+    border: 1px solid rgba(21, 52, 71, 0.16);
+    border-radius: 11px;
+
+    background: #ffffff;
+    color: var(--nole-text);
+
+    transition:
+        border-color 150ms ease,
+        box-shadow 150ms ease;
+}
+
+textarea {
+    min-height: 110px;
+}
+
+input:focus,
+textarea:focus,
+select:focus {
+    border-color: rgba(32, 168, 102, 0.55);
+    box-shadow: 0 0 0 4px var(--nole-green-soft);
+    outline: none;
+}
+
+
+/* =========================================================
+   Buttons
+   ========================================================= */
+
+.button,
+input[type="submit"],
+input[type="button"],
+.submit-row input,
+a.button {
+    min-height: 40px;
+    padding: 0 15px;
+
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    border: 1px solid var(--nole-border);
+    border-radius: 11px;
+
+    background: var(--nole-panel-soft);
+    color: var(--nole-text);
+
+    font-weight: 680;
+    box-shadow: none;
+
+    transition:
+        background-color 150ms ease,
+        border-color 150ms ease,
+        transform 150ms ease;
+}
+
+.button:hover,
+input[type="submit"]:hover,
+input[type="button"]:hover,
+.submit-row input:hover,
+a.button:hover {
+    background: #e4e9e6;
+    border-color: var(--nole-border-strong);
+}
+
+input[type="submit"].default,
+.submit-row input.default,
+.button.default {
+    background: var(--nole-green);
+    border-color: var(--nole-green);
+    color: #ffffff;
+}
+
+input[type="submit"].default:hover,
+.submit-row input.default:hover,
+.button.default:hover {
+    background: var(--nole-green-dark);
+    border-color: var(--nole-green-dark);
+}
+
+.deletelink {
+    min-height: 40px;
+    padding: 0 15px;
+
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    border-radius: 11px !important;
+
+    background: var(--nole-danger-soft) !important;
+    color: var(--nole-danger) !important;
+
+    font-weight: 680;
+}
+
+.submit-row {
+    padding: 13px;
+
+    border: 1px solid var(--nole-border);
+    border-radius: var(--nole-radius-md);
+
+    background: var(--nole-panel);
+    box-shadow: var(--nole-shadow);
+}
+
+
+/* =========================================================
+   Meldungen / Pagination
+   ========================================================= */
+
+ul.messagelist {
+    width: min(1180px, calc(100% - 48px));
+    margin: 14px auto 0;
+    padding: 0;
+}
+
+ul.messagelist li {
+    margin: 0 0 10px;
+    padding: 13px 16px 13px 44px;
+
+    border: 1px solid var(--nole-border);
+    border-radius: 12px;
+
+    background-color: var(--nole-panel);
+    color: var(--nole-text);
+}
+
+.paginator {
+    margin-top: 14px;
+    padding: 13px;
+
+    border: 1px solid var(--nole-border);
+    border-radius: 12px;
+
+    background: var(--nole-panel);
+}
+
+
+/* =========================================================
+   Login
+   ========================================================= */
+
+body.login {
+    background: var(--nole-bg);
+}
+
+.login #container {
+    width: min(92vw, 440px);
+    margin-top: 80px;
+
+    overflow: hidden;
+
+    border: 1px solid var(--nole-border);
+    border-radius: 22px;
+
+    background: var(--nole-panel);
+    box-shadow: var(--nole-shadow);
+}
+
+.login #header {
+    min-height: 82px;
+    padding: 0 26px;
+}
+
+.login #content {
+    width: auto;
+    margin: 0;
+    padding: 26px;
+}
+
+.login .form-row {
+    padding: 0 0 18px;
+    border: 0;
+}
+
+.login .submit-row {
+    padding: 0;
+    border: 0;
+    box-shadow: none;
+}
+
+
+/* =========================================================
+   Responsive
+   ========================================================= */
+
+@media (max-width: 900px) {
+    #header {
+        padding: 14px 20px;
+        flex-wrap: wrap;
+    }
+
+    #content {
+        width: min(100% - 32px, 1180px);
+        padding-top: 28px;
+    }
+
+    div.breadcrumbs {
+        padding: 12px 20px;
+    }
+
+    .nole-admin-grid {
+        grid-template-columns: 1fr;
+    }
+
+    #changelist-filter {
+        margin-left: 0;
+        margin-top: 14px;
+    }
+}
+
+@media (max-width: 620px) {
+    #branding {
+        min-width: 0;
+    }
+
+    #user-tools {
+        width: 100%;
+        order: 3;
+        white-space: normal;
+    }
+
+    .nole-back-link {
+        width: 100%;
+        box-sizing: border-box;
+    }
+
+    .nole-admin-card-head {
+        padding: 17px;
+    }
+
+    .nole-admin-item {
+        padding-left: 10px;
+        padding-right: 8px;
+    }
+
+    .nole-admin-item-actions {
+        gap: 6px;
+    }
+
+    .nole-action {
+        width: 38px;
+        height: 38px;
+    }
+}
