@@ -1,0 +1,26 @@
+{
+    "name": "NOLE Lagerverwaltung",
+    "short_name": "NOLE Lager",
+    "description": "Mobile Lagerverwaltung der NOLE Service GmbH",
+    "lang": "de-DE",
+    "start_url": "/",
+    "scope": "/",
+    "display": "standalone",
+    "orientation": "any",
+    "background_color": "#f5f5f7",
+    "theme_color": "#153447",
+    "icons": [
+        {
+            "src": "/static/icons/nole-lager-192.png",
+            "sizes": "192x192",
+            "type": "image/png",
+            "purpose": "any maskable"
+        },
+        {
+            "src": "/static/icons/nole-lager-512.png",
+            "sizes": "512x512",
+            "type": "image/png",
+            "purpose": "any maskable"
+        }
+    ]
+}

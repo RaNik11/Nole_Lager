@@ -18,7 +18,7 @@
     --color-danger: #c9342f;
     --color-warning: #9a6700;
 
-    --content-width: 1440px;
+    --content-width: 1680px;
 
     --radius-small: 10px;
     --radius-medium: 16px;
@@ -124,7 +124,10 @@ select {
 }
 
 .header-content {
-    width: min(var(--content-width), calc(100% - 48px));
+    width: min(
+        var(--content-width),
+        calc(100% - clamp(24px, 5vw, 80px))
+    );
     margin: 0 auto;
     padding: 14px 0;
 
@@ -198,7 +201,10 @@ select {
 /* Hauptinhalt */
 
 .main-content {
-    width: min(var(--content-width), calc(100% - 48px));
+    width: min(
+        var(--content-width),
+        calc(100% - clamp(24px, 5vw, 80px))
+    );
     margin: 0 auto;
     padding: 54px 0 76px;
 
@@ -651,7 +657,7 @@ select {
 .inventory-table,
 .bestand-table {
     width: 100%;
-    min-width: 1600px;
+    min-width: 1180px;
 
     border-collapse: separate;
     border-spacing: 0;
@@ -697,9 +703,9 @@ select {
     font-size: 14px;
     line-height: 1.45;
     vertical-align: top;
-    white-space: nowrap;
+    white-space: normal;
 
-    overflow-wrap: normal;
+    overflow-wrap: anywhere;
     word-break: normal;
     hyphens: none;
 }
@@ -726,27 +732,27 @@ select {
 .inventory-table td:first-child,
 .bestand-table th:first-child,
 .bestand-table td:first-child {
-    width: 320px;
-    min-width: 320px;
+    width: 22%;
+    min-width: 250px;
 
     white-space: normal;
 }
 
 .bestand-table th:nth-child(2),
 .bestand-table td:nth-child(2) {
-    min-width: 240px;
+    min-width: 150px;
 }
 
 .bestand-table th:nth-child(3),
 .bestand-table td:nth-child(3),
 .bestand-table th:nth-child(4),
 .bestand-table td:nth-child(4) {
-    min-width: 170px;
+    min-width: 120px;
 }
 
 .bestand-table th:nth-child(5),
 .bestand-table td:nth-child(5) {
-    min-width: 190px;
+    min-width: 170px;
 }
 
 .inventory-table td > strong {
@@ -823,7 +829,10 @@ select {
 }
 
 .footer-content {
-    width: min(var(--content-width), calc(100% - 48px));
+    width: min(
+        var(--content-width),
+        calc(100% - clamp(24px, 5vw, 80px))
+    );
     margin: 0 auto;
     padding: 24px 0;
 
@@ -1242,8 +1251,8 @@ td.quantity-column {
 
 .bestand-table th.quantity-column,
 .bestand-table td.quantity-column {
-    width: 220px !important;
-    min-width: 220px !important;
+    width: 190px !important;
+    min-width: 190px !important;
     padding-right: 14px !important;
     padding-left: 14px !important;
 
@@ -1318,6 +1327,18 @@ td.quantity-column {
 
 .inventory-toast.is-error {
     background: rgb(156 36 31 / 94%);
+}
+
+.inventory-section {
+    transition:
+        opacity var(--transition),
+        transform var(--transition);
+}
+
+.inventory-section.is-searching {
+    opacity: 0.55;
+    pointer-events: none;
+    transform: translateY(2px);
 }
 
 @media (max-width: 760px) {
@@ -1473,7 +1494,7 @@ td.quantity-column {
     }
 
     .inventory-cards {
-        display: grid;
+        display: grid !important;
         gap: 10px;
     }
 

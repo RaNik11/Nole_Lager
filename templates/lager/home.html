@@ -94,6 +94,8 @@
                 name="q"
                 value="{{ suche }}"
                 placeholder="Bezeichnung, Nummer, Hersteller ..."
+                data-live-search
+                aria-controls="inventory-results"
             >
         </div>
 
@@ -186,7 +188,11 @@
         </div>
     </form>
 
-    <section class="inventory-section bestand-section">
+    <section
+        class="inventory-section bestand-section"
+        id="inventory-results"
+        aria-live="polite"
+    >
         <header class="section-heading">
             <div>
                 <p class="eyebrow">
@@ -338,7 +344,11 @@
             </table>
         </div>
 
-        <div class="inventory-cards" aria-label="{{ bereich.titel }}">
+        <div
+            class="inventory-cards"
+            aria-label="{{ bereich.titel }}"
+            style="display: none"
+        >
             {% for zeile in zeilen %}
                 <article class="inventory-card">
                     <div class="inventory-card-main">
@@ -560,7 +570,7 @@
     ></div>
 
     <script
-        src="{% static 'js/inventory.js' %}?v=4"
+        src="{% static 'js/inventory.js' %}?v=6"
         defer
     ></script>
 {% endblock %}
