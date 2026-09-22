@@ -1,4 +1,4 @@
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 from io import BytesIO
 
 from django.contrib.auth.decorators import login_required
@@ -16,7 +16,15 @@ from openpyxl import Workbook
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.utils import get_column_letter
 
-from .models import Artikel, Aktivitaet
+from .models import (
+    Aktivitaet,
+    Artikel,
+    Lagerbewegung,
+    Projekt,
+)
+
+
+MAX_BESTAND = Decimal("9999999999.99")
 
 
 BEREICHE = {
@@ -56,9 +64,18 @@ BEREICHE = {
 
 
 BESTAND_KATEGORIEN = (
-    (Artikel.ArtikelArt.MATERIAL, "Material / Vorräte"),
-    (Artikel.ArtikelArt.WERKZEUG, "Maschinen / Werkzeuge"),
-    (Artikel.ArtikelArt.UNGEKLAERT, "Ungeklärt"),
+    (
+        Artikel.ArtikelArt.MATERIAL,
+        "Material / Vorräte",
+    ),
+    (
+        Artikel.ArtikelArt.WERKZEUG,
+        "Maschinen / Werkzeuge",
+    ),
+    (
+        Artikel.ArtikelArt.UNGEKLAERT,
+        "Ungeklärt",
+    ),
 )
 
 
@@ -80,7 +97,9 @@ def get_markierungen(artikel):
             Artikel.Zustand.SCHROTT: "schrott",
         }
 
-        spalte = status_spalten.get(artikel.zustand)
+        spalte = status_spalten.get(
+            artikel.zustand
+        )
 
         if spalte:
             markierungen[spalte] = "+"
@@ -89,7 +108,10 @@ def get_markierungen(artikel):
 
 
 def get_einheit(artikel):
-    if artikel.einheit == Artikel.Einheit.SONSTIGES:
+    if (
+        artikel.einheit
+        == Artikel.Einheit.SONSTIGES
+    ):
         return "Nicht angegeben / unklar"
 
     return artikel.get_einheit_display()
@@ -99,25 +121,48 @@ def format_decimal(value):
     if value is None:
         return "—"
 
-    text = format(value.normalize(), "f")
-    return text.replace(".", ",")
+    text = format(
+        value.normalize(),
+        "f",
+    )
+
+    return text.replace(
+        ".",
+        ",",
+    )
 
 
-def format_menge(artikel, mit_einheit=False):
+def format_menge(
+    artikel,
+    mit_einheit=False,
+):
     if artikel.menge is None:
-        return artikel.mengenangabe_original or "—"
+        return (
+            artikel.mengenangabe_original
+            or "—"
+        )
 
-    menge = format_decimal(artikel.menge)
+    menge = format_decimal(
+        artikel.menge
+    )
 
     if mit_einheit:
-        return f"{menge} {artikel.get_einheit_display()}"
+        return (
+            f"{menge} "
+            f"{artikel.get_einheit_display()}"
+        )
 
     return menge
 
 
-def build_zeile(artikel, bereich):
+def build_zeile(
+    artikel,
+    bereich,
+):
     if bereich == "werkzeuge":
-        markierungen = get_markierungen(artikel)
+        markierungen = get_markierungen(
+            artikel
+        )
 
         werte = (
             artikel.bezeichnung,
@@ -131,9 +176,18 @@ def build_zeile(artikel, bereich):
             artikel.inventarnummer or "—",
             artikel.geraetenummer or "—",
             artikel.hersteller_lieferant or "—",
-            markierungen.get("funktfähig", "—"),
-            markierungen.get("defekt", "—"),
-            markierungen.get("schrott", "—"),
+            markierungen.get(
+                "funktfähig",
+                "—",
+            ),
+            markierungen.get(
+                "defekt",
+                "—",
+            ),
+            markierungen.get(
+                "schrott",
+                "—",
+            ),
         )
 
     else:
@@ -154,17 +208,38 @@ def build_zeile(artikel, bereich):
 
 
 def get_bereich_key(artikel):
-    if artikel.bereich == Artikel.Bereich.WERKZEUGE:
+    if (
+        artikel.bereich
+        == Artikel.Bereich.WERKZEUGE
+    ):
         return "werkzeuge"
 
     return "innen"
 
 
-def get_filterwerte(request, bereich):
-    suche = request.GET.get("q", "").strip()
-    lagerort = request.GET.get("lagerort", "").strip()
-    typ = request.GET.get("typ", "").strip()
-    art = request.GET.get("art", "").strip()
+def get_filterwerte(
+    request,
+    bereich,
+):
+    suche = request.GET.get(
+        "q",
+        "",
+    ).strip()
+
+    lagerort = request.GET.get(
+        "lagerort",
+        "",
+    ).strip()
+
+    typ = request.GET.get(
+        "typ",
+        "",
+    ).strip()
+
+    art = request.GET.get(
+        "art",
+        "",
+    ).strip()
 
     if bereich != "werkzeuge":
         typ = ""
@@ -172,15 +247,36 @@ def get_filterwerte(request, bereich):
     if bereich != "innen":
         art = ""
 
-    return suche, lagerort, typ, art
+    return (
+        suche,
+        lagerort,
+        typ,
+        art,
+    )
 
 
-def get_gefilterte_artikel(request, bereich):
+def get_gefilterte_artikel(
+    request,
+    bereich,
+):
     if bereich not in BEREICHE:
-        raise Http404("Bereich nicht gefunden")
+        raise Http404(
+            "Bereich nicht gefunden"
+        )
 
-    bereich_daten = BEREICHE[bereich]
-    suche, lagerort, typ, art = get_filterwerte(request, bereich)
+    bereich_daten = BEREICHE[
+        bereich
+    ]
+
+    (
+        suche,
+        lagerort,
+        typ,
+        art,
+    ) = get_filterwerte(
+        request,
+        bereich,
+    )
 
     if bereich == "innen":
         erlaubte_arten = {
@@ -189,44 +285,377 @@ def get_gefilterte_artikel(request, bereich):
             Artikel.ArtikelArt.UNGEKLAERT,
         }
 
-        if art and art not in erlaubte_arten:
-            raise Http404("Kategorie nicht gefunden")
+        if (
+            art
+            and art not in erlaubte_arten
+        ):
+            raise Http404(
+                "Kategorie nicht gefunden"
+            )
 
     artikel_liste = (
         Artikel.objects
-        .filter(bereich=bereich_daten["modell_wert"])
-        .select_related("lagerort")
+        .filter(
+            bereich=(
+                bereich_daten[
+                    "modell_wert"
+                ]
+            )
+        )
+        .select_related(
+            "lagerort"
+        )
     )
 
     if suche:
-        artikel_liste = artikel_liste.filter(
-            Q(bezeichnung__icontains=suche)
-            | Q(bezug__icontains=suche)
-            | Q(typ__icontains=suche)
-            | Q(inventarnummer__icontains=suche)
-            | Q(geraetenummer__icontains=suche)
-            | Q(hersteller_lieferant__icontains=suche)
-            | Q(mengenangabe_original__icontains=suche)
+        artikel_liste = (
+            artikel_liste.filter(
+                Q(
+                    bezeichnung__icontains=suche
+                )
+                | Q(
+                    bezug__icontains=suche
+                )
+                | Q(
+                    typ__icontains=suche
+                )
+                | Q(
+                    inventarnummer__icontains=suche
+                )
+                | Q(
+                    geraetenummer__icontains=suche
+                )
+                | Q(
+                    hersteller_lieferant__icontains=suche
+                )
+                | Q(
+                    mengenangabe_original__icontains=suche
+                )
+            )
         )
 
     if lagerort:
-        artikel_liste = artikel_liste.filter(
-            lagerort__name=lagerort
+        artikel_liste = (
+            artikel_liste.filter(
+                lagerort__name=lagerort
+            )
         )
 
-    if bereich == "werkzeuge" and typ:
-        artikel_liste = artikel_liste.filter(
-            typ=typ
+    if (
+        bereich == "werkzeuge"
+        and typ
+    ):
+        artikel_liste = (
+            artikel_liste.filter(
+                typ=typ
+            )
         )
 
-    if bereich == "innen" and art:
-        artikel_liste = artikel_liste.filter(
-            art=art
+    if (
+        bereich == "innen"
+        and art
+    ):
+        artikel_liste = (
+            artikel_liste.filter(
+                art=art
+            )
         )
 
     return artikel_liste.order_by(
-        models.F("import_zeile").asc(nulls_last=True),
+        models.F(
+            "import_zeile"
+        ).asc(
+            nulls_last=True
+        ),
         "pk",
+    )
+
+
+def json_fehler(
+    text,
+    status=400,
+):
+    return JsonResponse(
+        {
+            "ok": False,
+            "fehler": text,
+        },
+        status=status,
+    )
+
+
+def parse_menge(value):
+    if value is None:
+        return None
+
+    text = (
+        str(value)
+        .strip()
+        .replace(" ", "")
+        .replace(",", ".")
+    )
+
+    if not text:
+        return None
+
+    try:
+        menge = Decimal(text)
+    except (
+        InvalidOperation,
+        ValueError,
+    ):
+        return None
+
+    if not menge.is_finite():
+        return None
+
+    return menge
+
+
+def projektbestand(
+    projekt,
+    artikel,
+):
+    summen = (
+        Lagerbewegung.objects
+        .filter(
+            projekt=projekt,
+            artikel=artikel,
+        )
+        .aggregate(
+            entnommen=models.Sum(
+                "menge",
+                filter=Q(
+                    aktion=(
+                        Lagerbewegung
+                        .Aktion
+                        .ENTNEHMEN
+                    )
+                ),
+            ),
+            zurueckgegeben=models.Sum(
+                "menge",
+                filter=Q(
+                    aktion=(
+                        Lagerbewegung
+                        .Aktion
+                        .ZURUECKGEBEN
+                    )
+                ),
+            ),
+        )
+    )
+
+    entnommen = (
+        summen["entnommen"]
+        or Decimal("0")
+    )
+
+    zurueckgegeben = (
+        summen["zurueckgegeben"]
+        or Decimal("0")
+    )
+
+    return (
+        entnommen
+        - zurueckgegeben
+    )
+
+
+def projekt_materialien(
+    projekt,
+):
+    einheiten = dict(
+        Artikel.Einheit.choices
+    )
+
+    bewegungen = (
+        Lagerbewegung.objects
+        .filter(
+            projekt=projekt,
+            aktion__in=[
+                Lagerbewegung
+                .Aktion
+                .ENTNEHMEN,
+
+                Lagerbewegung
+                .Aktion
+                .ZURUECKGEBEN,
+            ],
+        )
+        .values(
+            "artikel_id",
+            "artikel__bezeichnung",
+            "artikel__einheit",
+        )
+        .annotate(
+            ausgegeben=models.Sum(
+                "menge",
+                filter=Q(
+                    aktion=(
+                        Lagerbewegung
+                        .Aktion
+                        .ENTNEHMEN
+                    )
+                ),
+            ),
+            zurueck=models.Sum(
+                "menge",
+                filter=Q(
+                    aktion=(
+                        Lagerbewegung
+                        .Aktion
+                        .ZURUECKGEBEN
+                    )
+                ),
+            ),
+        )
+        .order_by(
+            "artikel__bezeichnung"
+        )
+    )
+
+    ergebnis = []
+
+    for zeile in bewegungen:
+        ausgegeben = (
+            zeile["ausgegeben"]
+            or Decimal("0")
+        )
+
+        zurueck = (
+            zeile["zurueck"]
+            or Decimal("0")
+        )
+
+        aktuell = (
+            ausgegeben
+            - zurueck
+        )
+
+        if aktuell <= 0:
+            continue
+
+        einheit = zeile[
+            "artikel__einheit"
+        ]
+
+        ergebnis.append(
+            {
+                "artikel_id": (
+                    zeile[
+                        "artikel_id"
+                    ]
+                ),
+                "bezeichnung": (
+                    zeile[
+                        "artikel__bezeichnung"
+                    ]
+                ),
+                "ausgegeben": (
+                    format_decimal(
+                        ausgegeben
+                    )
+                ),
+                "zurueck": (
+                    format_decimal(
+                        zurueck
+                    )
+                ),
+                "aktuell": (
+                    format_decimal(
+                        aktuell
+                    )
+                ),
+                "einheit": (
+                    einheiten.get(
+                        einheit,
+                        einheit,
+                    )
+                ),
+            }
+        )
+
+    return ergebnis
+
+
+def aktivitaet_menge_speichern(
+    request,
+    artikel,
+    vorher,
+    nachher,
+):
+    Aktivitaet.objects.create(
+        benutzer=request.user,
+        benutzername=(
+            request.user
+            .get_username()
+        ),
+        aktion=(
+            Aktivitaet
+            .Aktion
+            .MENGE
+        ),
+        artikel=artikel,
+        bezeichnung=(
+            artikel.bezeichnung
+        ),
+        bereich=artikel.bereich,
+        lagerort=(
+            artikel.lagerort.name
+        ),
+        einheit=(
+            artikel
+            .get_einheit_display()
+        ),
+        vorher=vorher,
+        nachher=nachher,
+    )
+
+
+def lagerbewegung_speichern(
+    request,
+    artikel,
+    aktion,
+    menge,
+    vorher,
+    nachher,
+    projekt=None,
+    notiz="",
+):
+    return Lagerbewegung.objects.create(
+        artikel=artikel,
+        projekt=projekt,
+        aktion=aktion,
+        menge=menge,
+        einheit=artikel.einheit,
+        bestand_vorher=vorher,
+        bestand_nachher=nachher,
+        benutzer=request.user,
+        benutzername=(
+            request.user
+            .get_username()
+        ),
+        notiz=notiz,
+    )
+
+
+def projekt_aktualisieren(
+    projekt,
+    user,
+):
+    if projekt is None:
+        return
+
+    projekt.zuletzt_geaendert_von = (
+        user
+    )
+
+    projekt.save(
+        update_fields=[
+            "zuletzt_geaendert_von",
+            "aktualisiert_am",
+        ]
     )
 
 
@@ -238,140 +667,641 @@ def menge_aendern(
     aktion,
 ):
     if not request.user.is_authenticated:
-        if request.headers.get("x-requested-with") == "XMLHttpRequest":
-            return JsonResponse(
-                {
-                    "ok": False,
-                    "fehler": "Bitte erneut anmelden.",
-                },
+        if (
+            request.headers.get(
+                "x-requested-with"
+            )
+            == "XMLHttpRequest"
+        ):
+            return json_fehler(
+                "Bitte erneut anmelden.",
                 status=401,
             )
 
         return redirect_to_login(
             reverse(
                 "lager:bereich",
-                kwargs={"bereich": bereich},
+                kwargs={
+                    "bereich": bereich,
+                },
             )
         )
 
-    if not request.user.has_perm("lager.change_artikel"):
-        return JsonResponse(
-            {
-                "ok": False,
-                "fehler": "Keine Berechtigung zur Bestandsänderung.",
-            },
+    if not request.user.has_perm(
+        "lager.change_artikel"
+    ):
+        return json_fehler(
+            (
+                "Keine Berechtigung "
+                "zur Bestandsänderung."
+            ),
             status=403,
         )
 
     if bereich not in BEREICHE:
-        raise Http404("Bereich nicht gefunden")
+        raise Http404(
+            "Bereich nicht gefunden"
+        )
 
-    if aktion not in {"plus", "minus"}:
-        raise Http404("Aktion nicht gefunden")
+    if aktion not in {
+        "plus",
+        "minus",
+    }:
+        raise Http404(
+            "Aktion nicht gefunden"
+        )
 
     with transaction.atomic():
         eligible = Artikel.objects.filter(
             pk=artikel_id,
-            bereich=BEREICHE[bereich]["modell_wert"],
+            bereich=(
+                BEREICHE[
+                    bereich
+                ][
+                    "modell_wert"
+                ]
+            ),
             menge__isnull=False,
         )
 
-        delta = Decimal("1") if aktion == "plus" else Decimal("-1")
+        delta = (
+            Decimal("1")
+            if aktion == "plus"
+            else Decimal("-1")
+        )
 
         if aktion == "minus":
-            eligible = eligible.filter(menge__gte=1)
+            eligible = eligible.filter(
+                menge__gte=1
+            )
         else:
             eligible = eligible.filter(
-                menge__lte=Decimal("9999999998.99")
+                menge__lte=(
+                    MAX_BESTAND
+                    - Decimal("1")
+                )
             )
 
         changed = eligible.update(
-            menge=models.F("menge") + delta,
-            aktualisiert_am=timezone.now(),
+            menge=(
+                models.F("menge")
+                + delta
+            ),
+            aktualisiert_am=(
+                timezone.now()
+            ),
         )
 
         if not changed:
-            return JsonResponse(
-                {
-                    "ok": False,
-                    "fehler": (
-                        "Menge nicht änderbar: Artikel fehlt, "
-                        "Menge unklar oder Bestandsgrenze erreicht. "
-                        "Bitte Seite aktualisieren."
-                    ),
-                },
+            return json_fehler(
+                (
+                    "Menge nicht änderbar: "
+                    "Artikel fehlt, Menge "
+                    "unklar oder "
+                    "Bestandsgrenze erreicht. "
+                    "Bitte Seite aktualisieren."
+                ),
                 status=409,
             )
 
         artikel = get_object_or_404(
-            Artikel.objects.select_related("lagerort"),
+            Artikel.objects.select_related(
+                "lagerort"
+            ),
             pk=artikel_id,
-            bereich=BEREICHE[bereich]["modell_wert"],
+            bereich=(
+                BEREICHE[
+                    bereich
+                ][
+                    "modell_wert"
+                ]
+            ),
         )
 
-        Aktivitaet.objects.create(
-            benutzer=request.user,
-            benutzername=request.user.get_username(),
-            aktion=Aktivitaet.Aktion.MENGE,
+        vorher = (
+            artikel.menge
+            - delta
+        )
+
+        nachher = artikel.menge
+
+        lagerbewegung_speichern(
+            request=request,
             artikel=artikel,
-            bezeichnung=artikel.bezeichnung,
-            bereich=artikel.bereich,
-            lagerort=artikel.lagerort.name,
-            einheit=artikel.get_einheit_display(),
-            vorher=artikel.menge - delta,
-            nachher=artikel.menge,
+            aktion=(
+                Lagerbewegung
+                .Aktion
+                .KORREKTUR
+            ),
+            menge=Decimal("1"),
+            vorher=vorher,
+            nachher=nachher,
+            notiz=(
+                "Schnelländerung "
+                f"{'+1' if aktion == 'plus' else '-1'}"
+            ),
         )
 
-    mit_einheit = bereich == "werkzeuge"
+        aktivitaet_menge_speichern(
+            request=request,
+            artikel=artikel,
+            vorher=vorher,
+            nachher=nachher,
+        )
 
-    if request.headers.get("x-requested-with") == "XMLHttpRequest":
+    if (
+        request.headers.get(
+            "x-requested-with"
+        )
+        == "XMLHttpRequest"
+    ):
         return JsonResponse(
             {
                 "ok": True,
                 "menge": format_menge(
                     artikel,
-                    mit_einheit=mit_einheit,
+                    mit_einheit=True,
                 ),
-                "kann_reduzieren": artikel.menge >= 1,
+                "kann_reduzieren": (
+                    artikel.menge >= 1
+                ),
                 "kann_erhoehen": (
                     artikel.menge
-                    <= Decimal("9999999998.99")
+                    <= (
+                        MAX_BESTAND
+                        - Decimal("1")
+                    )
                 ),
             }
         )
 
     ziel = reverse(
         "lager:bereich",
-        kwargs={"bereich": bereich},
+        kwargs={
+            "bereich": bereich,
+        },
     )
 
-    return_query = request.POST.get("return_query", "")
+    return_query = request.POST.get(
+        "return_query",
+        "",
+    )
 
     if return_query:
-        ziel = f"{ziel}?{return_query}"
+        ziel = (
+            f"{ziel}?"
+            f"{return_query}"
+        )
 
     return redirect(ziel)
 
 
-@login_required
-def home(request, bereich="innen"):
-    if bereich not in BEREICHE:
-        raise Http404("Bereich nicht gefunden")
+@require_POST
+def bewegung_erfassen(
+    request,
+    bereich,
+    artikel_id,
+):
+    if not request.user.is_authenticated:
+        if (
+            request.headers.get(
+                "x-requested-with"
+            )
+            == "XMLHttpRequest"
+        ):
+            return json_fehler(
+                "Bitte erneut anmelden.",
+                status=401,
+            )
 
-    bereich_daten = BEREICHE[bereich]
-    suche, lagerort, typ, art = get_filterwerte(request, bereich)
+        return redirect_to_login(
+            reverse(
+                "lager:bereich",
+                kwargs={
+                    "bereich": bereich,
+                },
+            )
+        )
+
+    if not request.user.has_perm(
+        "lager.add_lagerbewegung"
+    ):
+        return json_fehler(
+            (
+                "Keine Berechtigung "
+                "für Lagerbewegungen."
+            ),
+            status=403,
+        )
+
+    if bereich not in BEREICHE:
+        raise Http404(
+            "Bereich nicht gefunden"
+        )
+
+    aktion = request.POST.get(
+        "aktion",
+        "",
+    ).strip()
+
+    erlaubte_aktionen = {
+        Lagerbewegung.Aktion.ENTNEHMEN,
+        Lagerbewegung.Aktion.ZURUECKGEBEN,
+        Lagerbewegung.Aktion.KORREKTUR,
+        Lagerbewegung.Aktion.DEFEKT,
+        Lagerbewegung.Aktion.SCHROTT,
+    }
+
+    if aktion not in erlaubte_aktionen:
+        return json_fehler(
+            "Ungültige Aktion."
+        )
+
+    menge = parse_menge(
+        request.POST.get(
+            "menge"
+        )
+    )
+
+    if menge is None:
+        return json_fehler(
+            (
+                "Bitte eine gültige "
+                "Menge eingeben."
+            )
+        )
+
+    if (
+        aktion
+        == Lagerbewegung.Aktion.KORREKTUR
+    ):
+        if menge < 0:
+            return json_fehler(
+                (
+                    "Der neue Bestand "
+                    "darf nicht negativ sein."
+                )
+            )
+
+        if menge > MAX_BESTAND:
+            return json_fehler(
+                (
+                    "Der eingegebene "
+                    "Bestand ist zu groß."
+                )
+            )
+
+    else:
+        if menge <= 0:
+            return json_fehler(
+                (
+                    "Die Menge muss "
+                    "größer als 0 sein."
+                )
+            )
+
+    projekt_id = request.POST.get(
+        "projekt",
+        "",
+    ).strip()
+
+    notiz = request.POST.get(
+        "notiz",
+        "",
+    ).strip()
+
+    projekt = None
+
+    with transaction.atomic():
+        artikel = get_object_or_404(
+            Artikel.objects
+            .select_for_update()
+            .select_related(
+                "lagerort"
+            ),
+            pk=artikel_id,
+            bereich=(
+                BEREICHE[
+                    bereich
+                ][
+                    "modell_wert"
+                ]
+            ),
+        )
+
+        if artikel.menge is None:
+            return json_fehler(
+                (
+                    "Für diesen Artikel "
+                    "ist keine eindeutige "
+                    "Bestandsmenge gespeichert."
+                ),
+                status=409,
+            )
+
+        vorher = artikel.menge
+
+        if aktion in {
+            Lagerbewegung
+            .Aktion
+            .ENTNEHMEN,
+
+            Lagerbewegung
+            .Aktion
+            .ZURUECKGEBEN,
+        }:
+            if not projekt_id:
+                return json_fehler(
+                    (
+                        "Für diese Aktion "
+                        "muss ein Projekt "
+                        "gewählt werden."
+                    )
+                )
+
+            try:
+                projekt = (
+                    Projekt.objects
+                    .select_for_update()
+                    .get(
+                        pk=projekt_id
+                    )
+                )
+            except (
+                Projekt.DoesNotExist,
+                ValueError,
+            ):
+                return json_fehler(
+                    "Projekt nicht gefunden."
+                )
+
+        if (
+            aktion
+            == Lagerbewegung
+            .Aktion
+            .ENTNEHMEN
+        ):
+            if (
+                projekt.status
+                != Projekt.Status.AKTIV
+            ):
+                return json_fehler(
+                    (
+                        "Material kann nur "
+                        "an ein aktives "
+                        "Projekt ausgegeben "
+                        "werden."
+                    ),
+                    status=409,
+                )
+
+            if menge > vorher:
+                return json_fehler(
+                    (
+                        "Nicht genügend "
+                        "Bestand vorhanden."
+                    ),
+                    status=409,
+                )
+
+            nachher = (
+                vorher
+                - menge
+            )
+
+            bewegungsmenge = menge
+
+        elif (
+            aktion
+            == Lagerbewegung
+            .Aktion
+            .ZURUECKGEBEN
+        ):
+            auf_projekt = projektbestand(
+                projekt,
+                artikel,
+            )
+
+            if menge > auf_projekt:
+                return json_fehler(
+                    (
+                        "Auf diesem Projekt "
+                        "befindet sich nicht "
+                        "genügend Material "
+                        "für diese Rückgabe."
+                    ),
+                    status=409,
+                )
+
+            nachher = (
+                vorher
+                + menge
+            )
+
+            if nachher > MAX_BESTAND:
+                return json_fehler(
+                    (
+                        "Bestandsgrenze "
+                        "würde überschritten."
+                    ),
+                    status=409,
+                )
+
+            bewegungsmenge = menge
+
+        elif (
+            aktion
+            == Lagerbewegung
+            .Aktion
+            .KORREKTUR
+        ):
+            nachher = menge
+
+            bewegungsmenge = abs(
+                nachher
+                - vorher
+            )
+
+            if bewegungsmenge == 0:
+                return json_fehler(
+                    (
+                        "Der neue Bestand "
+                        "entspricht bereits "
+                        "dem aktuellen Bestand."
+                    ),
+                    status=409,
+                )
+
+        elif aktion in {
+            Lagerbewegung
+            .Aktion
+            .DEFEKT,
+
+            Lagerbewegung
+            .Aktion
+            .SCHROTT,
+        }:
+            if menge > vorher:
+                return json_fehler(
+                    (
+                        "Die Menge ist größer "
+                        "als der vorhandene "
+                        "Bestand."
+                    ),
+                    status=409,
+                )
+
+            nachher = (
+                vorher
+                - menge
+            )
+
+            bewegungsmenge = menge
+
+        else:
+            return json_fehler(
+                "Ungültige Aktion."
+            )
+
+        artikel.menge = nachher
+
+        artikel.save(
+            update_fields=[
+                "menge",
+                "aktualisiert_am",
+            ]
+        )
+
+        lagerbewegung_speichern(
+            request=request,
+            artikel=artikel,
+            projekt=projekt,
+            aktion=aktion,
+            menge=bewegungsmenge,
+            vorher=vorher,
+            nachher=nachher,
+            notiz=notiz,
+        )
+
+        aktivitaet_menge_speichern(
+            request=request,
+            artikel=artikel,
+            vorher=vorher,
+            nachher=nachher,
+        )
+
+        projekt_aktualisieren(
+            projekt,
+            request.user,
+        )
+
+        projekt_menge = None
+
+        if projekt is not None:
+            projekt_menge = (
+                projektbestand(
+                    projekt,
+                    artikel,
+                )
+            )
+
+    if (
+        request.headers.get(
+            "x-requested-with"
+        )
+        == "XMLHttpRequest"
+    ):
+        response_data = {
+            "ok": True,
+            "menge": format_menge(
+                artikel,
+                mit_einheit=True,
+            ),
+            "kann_reduzieren": (
+                artikel.menge >= 1
+            ),
+            "kann_erhoehen": (
+                artikel.menge
+                <= (
+                    MAX_BESTAND
+                    - Decimal("1")
+                )
+            ),
+            "aktion": aktion,
+        }
+
+        if projekt_menge is not None:
+            response_data[
+                "projekt_menge"
+            ] = (
+                f"{format_decimal(projekt_menge)} "
+                f"{artikel.get_einheit_display()}"
+            )
+
+        return JsonResponse(
+            response_data
+        )
+
+    return redirect(
+        reverse(
+            "lager:bereich",
+            kwargs={
+                "bereich": bereich,
+            },
+        )
+    )
+
+
+@login_required
+def home(
+    request,
+    bereich="innen",
+):
+    if bereich not in BEREICHE:
+        raise Http404(
+            "Bereich nicht gefunden"
+        )
+
+    bereich_daten = BEREICHE[
+        bereich
+    ]
+
+    (
+        suche,
+        lagerort,
+        typ,
+        art,
+    ) = get_filterwerte(
+        request,
+        bereich,
+    )
 
     basis_queryset = (
         Artikel.objects
-        .filter(bereich=bereich_daten["modell_wert"])
-        .select_related("lagerort")
+        .filter(
+            bereich=(
+                bereich_daten[
+                    "modell_wert"
+                ]
+            )
+        )
+        .select_related(
+            "lagerort"
+        )
     )
 
     lagerorte = (
         basis_queryset
-        .exclude(lagerort__name="")
-        .order_by("lagerort__name")
-        .values_list("lagerort__name", flat=True)
+        .exclude(
+            lagerort__name=""
+        )
+        .order_by(
+            "lagerort__name"
+        )
+        .values_list(
+            "lagerort__name",
+            flat=True,
+        )
         .distinct()
     )
 
@@ -380,26 +1310,71 @@ def home(request, bereich="innen"):
     if bereich == "werkzeuge":
         typen = (
             basis_queryset
-            .exclude(typ="")
-            .order_by("typ")
-            .values_list("typ", flat=True)
+            .exclude(
+                typ=""
+            )
+            .order_by(
+                "typ"
+            )
+            .values_list(
+                "typ",
+                flat=True,
+            )
             .distinct()
         )
 
-    kategorien = BESTAND_KATEGORIEN if bereich == "innen" else ()
+    kategorien = (
+        BESTAND_KATEGORIEN
+        if bereich == "innen"
+        else ()
+    )
 
-    artikel_liste = get_gefilterte_artikel(request, bereich)
+    artikel_liste = (
+        get_gefilterte_artikel(
+            request,
+            bereich,
+        )
+    )
 
-    paginator = Paginator(artikel_liste, 10)
-    page_obj = paginator.get_page(request.GET.get("page"))
+    paginator = Paginator(
+        artikel_liste,
+        10,
+    )
+
+    page_obj = paginator.get_page(
+        request.GET.get(
+            "page"
+        )
+    )
 
     zeilen = [
-        build_zeile(artikel, bereich)
-        for artikel in page_obj.object_list
+        build_zeile(
+            artikel,
+            bereich,
+        )
+        for artikel
+        in page_obj.object_list
     ]
 
-    filter_params = request.GET.copy()
-    filter_params.pop("page", None)
+    filter_params = (
+        request.GET.copy()
+    )
+
+    filter_params.pop(
+        "page",
+        None,
+    )
+
+    aktive_projekte = (
+        Projekt.objects
+        .filter(
+            status=Projekt.Status.AKTIV
+        )
+        .order_by(
+            "nummer",
+            "name",
+        )
+    )
 
     return render(
         request,
@@ -413,131 +1388,453 @@ def home(request, bereich="innen"):
             "typen": typen,
             "kategorien": kategorien,
             "suche": suche,
-            "gewaehlter_lagerort": lagerort,
+            "gewaehlter_lagerort": (
+                lagerort
+            ),
             "gewaehlter_typ": typ,
             "gewaehlte_art": art,
             "anzahl": paginator.count,
             "page_obj": page_obj,
-            "filter_query": filter_params.urlencode(),
-            "current_query": request.GET.urlencode(),
+            "filter_query": (
+                filter_params.urlencode()
+            ),
+            "current_query": (
+                request.GET.urlencode()
+            ),
             "filter_aktiv": bool(
-                suche or lagerort or typ or art
+                suche
+                or lagerort
+                or typ
+                or art
+            ),
+            "aktive_projekte": (
+                aktive_projekte
+            ),
+            "bewegungsaktionen": (
+                Lagerbewegung
+                .Aktion
+                .choices
             ),
         },
     )
 
 
 @login_required
-def export_excel(request, bereich):
+def projekte(request):
+    projekt_liste = (
+        Projekt.objects
+        .select_related(
+            "zuletzt_geaendert_von"
+        )
+        .all()
+    )
+
+    q = request.GET.get(
+        "q",
+        "",
+    ).strip()
+
+    status = request.GET.get(
+        "status",
+        "",
+    ).strip()
+
+    if q:
+        projekt_liste = (
+            projekt_liste.filter(
+                Q(
+                    name__icontains=q
+                )
+                | Q(
+                    nummer__icontains=q
+                )
+                | Q(
+                    adresse__icontains=q
+                )
+            )
+        )
+
+    if status in {
+        Projekt.Status.AKTIV,
+        Projekt.Status.ABGESCHLOSSEN,
+    }:
+        projekt_liste = (
+            projekt_liste.filter(
+                status=status
+            )
+        )
+
+    projekt_zeilen = []
+
+    for projekt in projekt_liste:
+        materialien = (
+            projekt_materialien(
+                projekt
+            )
+        )
+
+        projekt_zeilen.append(
+            {
+                "projekt": projekt,
+                "material_anzahl": (
+                    len(materialien)
+                ),
+            }
+        )
+
+    paginator = Paginator(
+        projekt_zeilen,
+        20,
+    )
+
+    page_obj = paginator.get_page(
+        request.GET.get(
+            "page"
+        )
+    )
+
+    params = request.GET.copy()
+
+    params.pop(
+        "page",
+        None,
+    )
+
+    return render(
+        request,
+        "lager/projekte.html",
+        {
+            "page_obj": page_obj,
+            "q": q,
+            "status": status,
+            "status_auswahl": (
+                Projekt.Status.choices
+            ),
+            "filter_query": (
+                params.urlencode()
+            ),
+        },
+    )
+
+
+@login_required
+def projekt_detail(
+    request,
+    projekt_id,
+):
+    projekt = get_object_or_404(
+        Projekt.objects
+        .select_related(
+            "zuletzt_geaendert_von"
+        ),
+        pk=projekt_id,
+    )
+
+    materialien = (
+        projekt_materialien(
+            projekt
+        )
+    )
+
+    letzte_bewegungen = (
+        Lagerbewegung.objects
+        .filter(
+            projekt=projekt
+        )
+        .select_related(
+            "artikel",
+            "benutzer",
+        )
+        .order_by(
+            "-erstellt_am",
+            "-pk",
+        )[:50]
+    )
+
+    return render(
+        request,
+        "lager/projekt_detail.html",
+        {
+            "projekt": projekt,
+            "materialien": materialien,
+            "material_anzahl": (
+                len(materialien)
+            ),
+            "letzte_bewegungen": (
+                letzte_bewegungen
+            ),
+        },
+    )
+
+
+@login_required
+def export_excel(
+    request,
+    bereich,
+):
     if bereich not in BEREICHE:
-        raise Http404("Bereich nicht gefunden")
+        raise Http404(
+            "Bereich nicht gefunden"
+        )
 
     artikel_liste = list(
-        get_gefilterte_artikel(request, bereich)
+        get_gefilterte_artikel(
+            request,
+            bereich,
+        )
     )
 
     wb = Workbook()
     ws = wb.active
-    ws.title = BEREICHE[bereich]["titel"]
+
+    ws.title = (
+        BEREICHE[
+            bereich
+        ][
+            "titel"
+        ]
+    )
+
     ws.sheet_view.showGridLines = False
     ws.freeze_panes = "A2"
 
-    headers = list(BEREICHE[bereich]["spalten"])
+    headers = list(
+        BEREICHE[
+            bereich
+        ][
+            "spalten"
+        ]
+    )
 
     header_fill = PatternFill(
         fill_type="solid",
         fgColor="153447",
     )
+
     header_font = Font(
         color="FFFFFF",
         bold=True,
     )
+
     imported_font = Font(
         color="008000",
     )
+
     thin_green = Side(
         style="thin",
         color="D5E9DD",
     )
 
-    for col_index, header in enumerate(headers, start=1):
-        cell = ws.cell(row=1, column=col_index, value=header)
+    for (
+        col_index,
+        header,
+    ) in enumerate(
+        headers,
+        start=1,
+    ):
+        cell = ws.cell(
+            row=1,
+            column=col_index,
+            value=header,
+        )
+
         cell.fill = header_fill
         cell.font = header_font
+
         cell.alignment = Alignment(
             horizontal="left",
             vertical="center",
         )
 
-    ws.row_dimensions[1].height = 24
+    ws.row_dimensions[
+        1
+    ].height = 24
 
-    for row_index, artikel in enumerate(artikel_liste, start=2):
-        values = build_zeile(artikel, bereich)["werte"]
+    for (
+        row_index,
+        artikel,
+    ) in enumerate(
+        artikel_liste,
+        start=2,
+    ):
+        values = build_zeile(
+            artikel,
+            bereich,
+        )[
+            "werte"
+        ]
 
-        for col_index, value in enumerate(values, start=1):
+        for (
+            col_index,
+            value,
+        ) in enumerate(
+            values,
+            start=1,
+        ):
             cell = ws.cell(
                 row=row_index,
                 column=col_index,
                 value=value,
             )
+
             cell.font = imported_font
+
             cell.alignment = Alignment(
                 vertical="top",
                 wrap_text=True,
             )
-            cell.border = Border(bottom=thin_green)
 
-    ws.auto_filter.ref = f"A1:{get_column_letter(len(headers))}{max(ws.max_row, 1)}"
+            cell.border = Border(
+                bottom=thin_green
+            )
+
+    ws.auto_filter.ref = (
+        f"A1:"
+        f"{get_column_letter(len(headers))}"
+        f"{max(ws.max_row, 1)}"
+    )
 
     widths = []
-    for col_index, header in enumerate(headers, start=1):
-        max_length = len(str(header))
 
-        for row_index in range(2, ws.max_row + 1):
-            value = ws.cell(row=row_index, column=col_index).value
+    for (
+        col_index,
+        header,
+    ) in enumerate(
+        headers,
+        start=1,
+    ):
+        max_length = len(
+            str(header)
+        )
+
+        for row_index in range(
+            2,
+            ws.max_row + 1,
+        ):
+            value = ws.cell(
+                row=row_index,
+                column=col_index,
+            ).value
+
             if value is not None:
-                max_length = max(max_length, len(str(value)))
+                max_length = max(
+                    max_length,
+                    len(
+                        str(value)
+                    ),
+                )
 
-        widths.append(min(max(max_length + 3, 12), 42))
+        widths.append(
+            min(
+                max(
+                    max_length + 3,
+                    12,
+                ),
+                42,
+            )
+        )
 
-    for col_index, width in enumerate(widths, start=1):
-        ws.column_dimensions[get_column_letter(col_index)].width = width
+    for (
+        col_index,
+        width,
+    ) in enumerate(
+        widths,
+        start=1,
+    ):
+        ws.column_dimensions[
+            get_column_letter(
+                col_index
+            )
+        ].width = width
 
     output = BytesIO()
-    wb.save(output)
+
+    wb.save(
+        output
+    )
+
     output.seek(0)
 
-    timestamp = timezone.localtime().strftime("%Y-%m-%d_%H-%M")
-    dateiname = f"NOLE_{BEREICHE[bereich]['titel']}_{timestamp}.xlsx"
+    timestamp = (
+        timezone
+        .localtime()
+        .strftime(
+            "%Y-%m-%d_%H-%M"
+        )
+    )
+
+    dateiname = (
+        f"NOLE_"
+        f"{BEREICHE[bereich]['titel']}_"
+        f"{timestamp}.xlsx"
+    )
 
     response = HttpResponse(
         output.getvalue(),
         content_type=(
-            "application/vnd.openxmlformats-officedocument."
+            "application/"
+            "vnd.openxmlformats-"
+            "officedocument."
             "spreadsheetml.sheet"
         ),
     )
-    response["Content-Disposition"] = (
-        f'attachment; filename="{dateiname}"'
+
+    response[
+        "Content-Disposition"
+    ] = (
+        f'attachment; '
+        f'filename="{dateiname}"'
     )
 
     return response
 
 
 @login_required
-def artikel_detail(request, artikel_id):
+def artikel_detail(
+    request,
+    artikel_id,
+):
     artikel = get_object_or_404(
-        Artikel.objects.select_related("lagerort"),
+        Artikel.objects
+        .select_related(
+            "lagerort"
+        ),
         pk=artikel_id,
     )
 
-    bereich_key = get_bereich_key(artikel)
+    bereich_key = (
+        get_bereich_key(
+            artikel
+        )
+    )
 
     letzte_aktivitaeten = (
         Aktivitaet.objects
-        .filter(artikel=artikel)
-        .select_related("benutzer")
-        .order_by("-erstellt_am", "-pk")[:8]
+        .filter(
+            artikel=artikel
+        )
+        .select_related(
+            "benutzer"
+        )
+        .order_by(
+            "-erstellt_am",
+            "-pk",
+        )[:8]
+    )
+
+    letzte_bewegungen = (
+        Lagerbewegung.objects
+        .filter(
+            artikel=artikel
+        )
+        .select_related(
+            "projekt",
+            "benutzer",
+        )
+        .order_by(
+            "-erstellt_am",
+            "-pk",
+        )[:20]
     )
 
     return render(
@@ -545,67 +1842,146 @@ def artikel_detail(request, artikel_id):
         "lager/artikel_detail.html",
         {
             "artikel": artikel,
-            "bereich_key": bereich_key,
-            "bereich_titel": BEREICHE[bereich_key]["titel"],
-            "menge_anzeige": format_menge(
-                artikel,
-                mit_einheit=True,
+            "bereich_key": (
+                bereich_key
             ),
-            "einheit_anzeige": get_einheit(artikel),
-            "letzte_aktivitaeten": letzte_aktivitaeten,
+            "bereich_titel": (
+                BEREICHE[
+                    bereich_key
+                ][
+                    "titel"
+                ]
+            ),
+            "menge_anzeige": (
+                format_menge(
+                    artikel,
+                    mit_einheit=True,
+                )
+            ),
+            "einheit_anzeige": (
+                get_einheit(
+                    artikel
+                )
+            ),
+            "letzte_aktivitaeten": (
+                letzte_aktivitaeten
+            ),
+            "letzte_bewegungen": (
+                letzte_bewegungen
+            ),
         },
     )
 
 
 @login_required
 def aktivitaeten(request):
-    liste = Aktivitaet.objects.all()
+    liste = (
+        Aktivitaet.objects.all()
+    )
 
-    alle = request.user.has_perm("lager.view_all_aktivitaet")
+    alle = request.user.has_perm(
+        "lager.view_all_aktivitaet"
+    )
 
     if not alle:
-        liste = liste.filter(benutzer=request.user)
+        liste = liste.filter(
+            benutzer=request.user
+        )
 
-    q = request.GET.get("q", "").strip()
-    bereich = request.GET.get("bereich", "")
-    aktion = request.GET.get("aktion", "")
-    von = request.GET.get("von", "")
-    bis = request.GET.get("bis", "")
+    q = request.GET.get(
+        "q",
+        "",
+    ).strip()
+
+    bereich = request.GET.get(
+        "bereich",
+        "",
+    )
+
+    aktion = request.GET.get(
+        "aktion",
+        "",
+    )
+
+    von = request.GET.get(
+        "von",
+        "",
+    )
+
+    bis = request.GET.get(
+        "bis",
+        "",
+    )
 
     if q:
         liste = liste.filter(
-            Q(bezeichnung__icontains=q)
-            | Q(benutzername__icontains=q)
+            Q(
+                bezeichnung__icontains=q
+            )
+            | Q(
+                benutzername__icontains=q
+            )
         )
 
     if bereich:
-        liste = liste.filter(bereich=bereich)
+        liste = liste.filter(
+            bereich=bereich
+        )
 
     if aktion:
-        liste = liste.filter(aktion=aktion)
+        liste = liste.filter(
+            aktion=aktion
+        )
 
     for value, lookup in [
-        (von, "erstellt_am__date__gte"),
-        (bis, "erstellt_am__date__lte"),
+        (
+            von,
+            "erstellt_am__date__gte",
+        ),
+        (
+            bis,
+            "erstellt_am__date__lte",
+        ),
     ]:
         try:
-            date = parse_date(value)
+            date = parse_date(
+                value
+            )
         except ValueError:
             date = None
 
         if date:
-            liste = liste.filter(**{lookup: date})
+            liste = liste.filter(
+                **{
+                    lookup: date,
+                }
+            )
 
-    page = Paginator(liste, 10).get_page(
-        request.GET.get("page")
+    page = Paginator(
+        liste,
+        10,
+    ).get_page(
+        request.GET.get(
+            "page"
+        )
     )
 
     params = request.GET.copy()
-    params.pop("page", None)
+
+    params.pop(
+        "page",
+        None,
+    )
 
     sichtbare_bereiche = (
-        (Artikel.Bereich.INNEN, "Lager"),
-        (Artikel.Bereich.WERKZEUGE, "Werkzeuge"),
+        (
+            Artikel.Bereich.INNEN,
+            "Lager",
+        ),
+        (
+            Artikel.Bereich.WERKZEUGE,
+            "Werkzeuge",
+        ),
     )
 
     return render(
@@ -615,12 +1991,22 @@ def aktivitaeten(request):
             "page_obj": page,
             "alle": alle,
             "q": q,
-            "gewaehlter_bereich": bereich,
+            "gewaehlter_bereich": (
+                bereich
+            ),
             "aktion": aktion,
             "von": von,
             "bis": bis,
-            "filter_query": params.urlencode(),
-            "bereiche": sichtbare_bereiche,
-            "aktionen": Aktivitaet.Aktion.choices,
+            "filter_query": (
+                params.urlencode()
+            ),
+            "bereiche": (
+                sichtbare_bereiche
+            ),
+            "aktionen": (
+                Aktivitaet
+                .Aktion
+                .choices
+            ),
         },
     )

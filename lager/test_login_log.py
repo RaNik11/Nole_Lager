@@ -11,10 +11,18 @@ class LoginLogTests(TestCase):
     def setUp(self):
         self.user = get_user_model().objects.create_user('worker', password='a-strong-test-password')
         self.other = get_user_model().objects.create_user('other', password='a-strong-test-password')
-        self.article = Artikel.objects.create(bezeichnung='Bogen', bereich='aussen', art='material',
-            lagerort=Lagerort.objects.create(name='Lager Außen'), menge=Decimal('4'))
-        self.url = reverse('lager:menge_aendern', args=['aussen', self.article.pk, 'minus'])
+        self.article = Artikel.objects.create(
+            bezeichnung="Bogen",
+            bereich=Artikel.Bereich.INNEN,
+            art=Artikel.ArtikelArt.MATERIAL,
+            lagerort=Lagerort.objects.create(name="Lager Innen"),
+            menge=Decimal("4"),
+        )
 
+        self.url = reverse(
+            "lager:menge_aendern",
+            args=["innen", self.article.pk, "minus"],
+        )
     def permit(self):
         self.user.user_permissions.add(Permission.objects.get(content_type__app_label='lager', codename='change_artikel'))
         self.client.force_login(self.user)

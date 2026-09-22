@@ -56,6 +56,357 @@
         .excel-export-button:active {
             transform: scale(0.985);
         }
+
+        .quantity-control.has-more {
+            grid-template-columns: 34px minmax(82px, auto) 34px 34px;
+        }
+
+        .bestand-table th.quantity-column,
+        .bestand-table td.quantity-column {
+            min-width: 230px !important;
+        }
+
+        .bestand-table td.quantity-column .quantity-control.has-more {
+            grid-template-columns: 34px minmax(82px, 1fr) 34px 34px;
+        }
+
+        .quantity-more {
+            font-size: 12px !important;
+            font-weight: 800;
+            letter-spacing: 1px;
+            background: #eef2f0;
+            color: #334047;
+        }
+
+        .quantity-more::before,
+        .quantity-more::after {
+            content: none !important;
+            display: none !important;
+        }
+
+        .quantity-more:hover {
+            background: #e4ece8;
+            color: #147647;
+        }
+
+        .movement-modal[hidden] {
+            display: none;
+        }
+
+        .movement-modal {
+            position: fixed;
+            inset: 0;
+            z-index: 1000;
+
+            display: flex;
+            align-items: center;
+            justify-content: center;
+
+            padding: 24px;
+        }
+
+        .movement-modal-backdrop {
+            position: absolute;
+            inset: 0;
+
+            background: rgba(15, 23, 42, 0.46);
+
+            backdrop-filter: blur(6px);
+            -webkit-backdrop-filter: blur(6px);
+        }
+
+        .movement-dialog {
+            width: min(100%, 540px);
+            max-height: calc(100vh - 48px);
+
+            position: relative;
+            z-index: 1;
+
+            overflow-y: auto;
+
+            background: #ffffff;
+            border: 1px solid rgba(21, 52, 71, 0.10);
+            border-radius: 22px;
+
+            box-shadow:
+                0 24px 70px rgba(15, 23, 42, 0.20),
+                0 4px 18px rgba(15, 23, 42, 0.08);
+        }
+
+        .movement-header {
+            padding: 22px 24px 18px;
+
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 18px;
+
+            border-bottom: 1px solid rgba(21, 52, 71, 0.09);
+        }
+
+        .movement-header .eyebrow {
+            margin-bottom: 6px;
+        }
+
+        .movement-header h2 {
+            margin: 0;
+
+            color: #17242a;
+
+            font-size: 24px;
+            line-height: 1.2;
+            letter-spacing: -0.4px;
+        }
+
+        .movement-article {
+            margin: 7px 0 0;
+
+            color: #687279;
+
+            font-size: 13px;
+            line-height: 1.4;
+        }
+
+        .movement-close {
+            width: 38px;
+            height: 38px;
+            padding: 0;
+
+            flex: 0 0 38px;
+
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+
+            background: #f2f2f4;
+            border: 1px solid rgba(21, 52, 71, 0.08);
+            border-radius: 50%;
+
+            color: #4a555b;
+
+            font-size: 23px;
+            line-height: 1;
+        }
+
+        .movement-close:hover {
+            background: #e9edeb;
+            color: #17242a;
+        }
+
+        .movement-form {
+            padding: 22px 24px 24px;
+        }
+
+        .movement-current {
+            margin-bottom: 18px;
+            padding: 14px 16px;
+
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 20px;
+
+            background: #f4f7f5;
+            border: 1px solid rgba(21, 52, 71, 0.07);
+            border-radius: 13px;
+        }
+
+        .movement-current span {
+            color: #687279;
+
+            font-size: 12px;
+            font-weight: 650;
+        }
+
+        .movement-current strong {
+            color: #147647;
+
+            font-size: 17px;
+        }
+
+        .movement-field {
+            margin-top: 16px;
+        }
+
+        .movement-field label {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+
+            margin: 0 0 7px 2px;
+
+            color: #4b555b;
+
+            font-size: 12px;
+            font-weight: 700;
+        }
+
+        .movement-field label span {
+            color: #8a9296;
+            font-weight: 500;
+        }
+
+        .movement-field input,
+        .movement-field select,
+        .movement-field textarea {
+            width: 100%;
+            min-height: 46px;
+            padding: 11px 14px;
+
+            background: #f3f4f5;
+            border: 1px solid transparent;
+            border-radius: 11px;
+
+            color: #17242a;
+
+            font: inherit;
+            font-size: 14px;
+
+            outline: none;
+        }
+
+        .movement-field textarea {
+            min-height: 92px;
+            resize: vertical;
+        }
+
+        .movement-field input:focus,
+        .movement-field select:focus,
+        .movement-field textarea:focus {
+            background: #ffffff;
+            border-color: #16864b;
+
+            box-shadow: 0 0 0 4px rgba(22, 134, 75, 0.12);
+        }
+
+        .movement-quantity-input {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) auto;
+            align-items: center;
+            gap: 9px;
+        }
+
+        .movement-quantity-input span {
+            min-width: 74px;
+            padding: 0 12px;
+
+            color: #5c666b;
+
+            font-size: 13px;
+            font-weight: 650;
+            text-align: center;
+        }
+
+        .movement-hint {
+            display: block;
+            margin: 7px 2px 0;
+
+            color: #81898d;
+
+            font-size: 11px;
+            line-height: 1.4;
+        }
+
+        .movement-error {
+            margin-top: 18px;
+            padding: 11px 13px;
+
+            background: #feeceb;
+            border: 1px solid rgba(201, 52, 47, 0.16);
+            border-radius: 10px;
+
+            color: #a52d29;
+
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        .movement-actions {
+            margin-top: 22px;
+
+            display: flex;
+            justify-content: flex-end;
+            gap: 9px;
+        }
+
+        .movement-cancel,
+        .movement-submit {
+            min-height: 44px;
+            padding: 0 18px;
+
+            border-radius: 980px;
+
+            font-size: 14px;
+            font-weight: 700;
+        }
+
+        .movement-cancel {
+            background: #f2f2f4;
+            border: 1px solid rgba(21, 52, 71, 0.08);
+
+            color: #4a555b;
+        }
+
+        .movement-submit {
+            background: #20a866;
+            border: 1px solid #20a866;
+
+            color: #ffffff;
+        }
+
+        .movement-submit:hover {
+            background: #168451;
+            border-color: #168451;
+        }
+
+        .movement-submit:disabled {
+            cursor: wait;
+            opacity: 0.65;
+        }
+
+        body.movement-modal-open {
+            overflow: hidden;
+        }
+
+        @media (max-width: 760px) {
+            .quantity-control-mobile.has-more {
+                grid-template-columns: 46px minmax(70px, auto) 46px 46px;
+            }
+
+            .quantity-control-mobile .quantity-more {
+                width: 46px;
+                height: 46px;
+            }
+
+            .movement-modal {
+                padding: 12px;
+                align-items: flex-end;
+            }
+
+            .movement-dialog {
+                width: 100%;
+                max-height: calc(100vh - 24px);
+
+                border-radius: 22px 22px 16px 16px;
+            }
+
+            .movement-header,
+            .movement-form {
+                padding-right: 18px;
+                padding-left: 18px;
+            }
+
+            .movement-actions {
+                display: grid;
+                grid-template-columns: 1fr 1fr;
+            }
+
+            .movement-cancel,
+            .movement-submit {
+                width: 100%;
+                min-height: 48px;
+            }
+        }
     </style>
 
     <section class="page-heading">
@@ -245,7 +596,7 @@
                                 >
                                     {% if forloop.counter == bereich.mengen_spalte %}
                                         <div
-                                            class="quantity-control{% if zeile.artikel.menge is not None and perms.lager.change_artikel %} is-editable{% else %} is-readonly{% endif %}"
+                                            class="quantity-control{% if zeile.artikel.menge is not None and perms.lager.change_artikel %} is-editable{% else %} is-readonly{% endif %}{% if perms.lager.add_lagerbewegung %} has-more{% endif %}"
                                             data-article-id="{{ zeile.artikel.pk }}"
                                         >
                                             {% if zeile.artikel.menge is not None and perms.lager.change_artikel %}
@@ -306,6 +657,23 @@
                                                         <span aria-hidden="true">+</span>
                                                     </button>
                                                 </form>
+
+                                                {% if perms.lager.add_lagerbewegung %}
+                                                    <button
+                                                        type="button"
+                                                        class="quantity-button quantity-more"
+                                                        title="Weitere Bestandsänderung"
+                                                        aria-label="Weitere Bestandsänderung für {{ zeile.artikel.bezeichnung }}"
+                                                        data-movement-open
+                                                        data-article-id="{{ zeile.artikel.pk }}"
+                                                        data-article-name="{{ zeile.artikel.bezeichnung }}"
+                                                        data-current-quantity="{{ zeile.artikel.menge }}"
+                                                        data-unit="{{ zeile.artikel.get_einheit_display }}"
+                                                        data-movement-url="{% url 'lager:bewegung_erfassen' aktiver_bereich zeile.artikel.pk %}"
+                                                    >
+                                                        <span aria-hidden="true">•••</span>
+                                                    </button>
+                                                {% endif %}
                                             {% else %}
                                                 <span class="quantity-value is-unclear">
                                                     {{ wert }}
@@ -378,7 +746,7 @@
                             <span class="mobile-quantity-label">Menge</span>
 
                             <div
-                                class="quantity-control quantity-control-mobile{% if zeile.artikel.menge is not None and perms.lager.change_artikel %} is-editable{% else %} is-readonly{% endif %}"
+                                class="quantity-control quantity-control-mobile{% if zeile.artikel.menge is not None and perms.lager.change_artikel %} is-editable{% else %} is-readonly{% endif %}{% if perms.lager.add_lagerbewegung %} has-more{% endif %}"
                                 data-article-id="{{ zeile.artikel.pk }}"
                             >
                                 {% if zeile.artikel.menge is not None and perms.lager.change_artikel %}
@@ -438,6 +806,23 @@
                                             <span aria-hidden="true">+</span>
                                         </button>
                                     </form>
+
+                                    {% if perms.lager.add_lagerbewegung %}
+                                        <button
+                                            type="button"
+                                            class="quantity-button quantity-more"
+                                            title="Weitere Bestandsänderung"
+                                            aria-label="Weitere Bestandsänderung für {{ zeile.artikel.bezeichnung }}"
+                                            data-movement-open
+                                            data-article-id="{{ zeile.artikel.pk }}"
+                                            data-article-name="{{ zeile.artikel.bezeichnung }}"
+                                            data-current-quantity="{{ zeile.artikel.menge }}"
+                                            data-unit="{{ zeile.artikel.get_einheit_display }}"
+                                            data-movement-url="{% url 'lager:bewegung_erfassen' aktiver_bereich zeile.artikel.pk %}"
+                                        >
+                                            <span aria-hidden="true">•••</span>
+                                        </button>
+                                    {% endif %}
                                 {% else %}
                                     <span class="quantity-value is-unclear">
                                         {% if aktiver_bereich == "innen" or aktiver_bereich == "fehlende" %}
@@ -569,8 +954,197 @@
         aria-atomic="true"
     ></div>
 
+
+    {% if perms.lager.add_lagerbewegung %}
+        <div
+            class="movement-modal"
+            data-movement-modal
+            hidden
+        >
+            <div
+                class="movement-modal-backdrop"
+                data-movement-close
+            ></div>
+
+            <section
+                class="movement-dialog"
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="movement-title"
+            >
+                <header class="movement-header">
+                    <div>
+                        <p class="eyebrow">
+                            LAGERBEWEGUNG
+                        </p>
+
+                        <h2 id="movement-title">
+                            Menge ändern
+                        </h2>
+
+                        <p
+                            class="movement-article"
+                            data-movement-article
+                        >
+                            —
+                        </p>
+                    </div>
+
+                    <button
+                        type="button"
+                        class="movement-close"
+                        data-movement-close
+                        aria-label="Fenster schließen"
+                    >
+                        ×
+                    </button>
+                </header>
+
+                <form
+                    method="post"
+                    class="movement-form"
+                    data-movement-form
+                >
+                    {% csrf_token %}
+
+                    <div class="movement-current">
+                        <span>Aktueller Bestand</span>
+
+                        <strong data-movement-current>
+                            —
+                        </strong>
+                    </div>
+
+                    <div class="movement-field">
+                        <label for="movement-action">
+                            Aktion
+                        </label>
+
+                        <select
+                            id="movement-action"
+                            name="aktion"
+                            required
+                            data-movement-action
+                        >
+                            <option value="">
+                                Bitte auswählen
+                            </option>
+
+                            {% for wert, label in bewegungsaktionen %}
+                                <option value="{{ wert }}">
+                                    {{ label }}
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="movement-field">
+                        <label for="movement-quantity">
+                            Menge
+                        </label>
+
+                        <div class="movement-quantity-input">
+                            <input
+                                type="text"
+                                inputmode="decimal"
+                                id="movement-quantity"
+                                name="menge"
+                                placeholder="z. B. 5,5"
+                                autocomplete="off"
+                                required
+                                data-movement-quantity
+                            >
+
+                            <span data-movement-unit>
+                                —
+                            </span>
+                        </div>
+
+                        <small
+                            class="movement-hint"
+                            data-movement-hint
+                        >
+                            Menge der Lagerbewegung eingeben.
+                        </small>
+                    </div>
+
+                    <div
+                        class="movement-field"
+                        data-project-field
+                        hidden
+                    >
+                        <label for="movement-project">
+                            Projekt
+                        </label>
+
+                        <select
+                            id="movement-project"
+                            name="projekt"
+                            data-movement-project
+                        >
+                            <option value="">
+                                Projekt auswählen
+                            </option>
+
+                            {% for projekt in aktive_projekte %}
+                                <option value="{{ projekt.pk }}">
+                                    {{ projekt.nummer }} – {{ projekt.name }}
+                                </option>
+                            {% endfor %}
+                        </select>
+
+                        {% if not aktive_projekte %}
+                            <small class="movement-hint">
+                                Zurzeit sind keine aktiven Projekte vorhanden.
+                            </small>
+                        {% endif %}
+                    </div>
+
+                    <div class="movement-field">
+                        <label for="movement-note">
+                            Notiz
+                            <span>optional</span>
+                        </label>
+
+                        <textarea
+                            id="movement-note"
+                            name="notiz"
+                            rows="3"
+                            maxlength="1000"
+                            placeholder="Optionaler Hinweis zur Änderung"
+                            data-movement-note
+                        ></textarea>
+                    </div>
+
+                    <div
+                        class="movement-error"
+                        data-movement-error
+                        hidden
+                    ></div>
+
+                    <footer class="movement-actions">
+                        <button
+                            type="button"
+                            class="movement-cancel"
+                            data-movement-close
+                        >
+                            Abbrechen
+                        </button>
+
+                        <button
+                            type="submit"
+                            class="movement-submit"
+                        >
+                            Speichern
+                        </button>
+                    </footer>
+                </form>
+            </section>
+        </div>
+    {% endif %}
+
     <script
-        src="{% static 'js/inventory.js' %}?v=6"
+        src="{% static 'js/inventory.js' %}?v=7"
         defer
     ></script>
 {% endblock %}

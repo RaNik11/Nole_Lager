@@ -1,0 +1,246 @@
+{% extends "base.html" %}
+
+{% block title %}
+    Projekte | NOLE Lagerverwaltung
+{% endblock %}
+
+{% block content %}
+<section class="page-heading">
+    <p class="eyebrow">PROJEKTE</p>
+    <h1>Projekte</h1>
+    <p>
+        Übersicht aller Baustellen und zugeordneten Materialien.
+    </p>
+</section>
+
+<form
+    method="get"
+    class="inventory-filter"
+    autocomplete="off"
+>
+    <div class="filter-field filter-search">
+        <label for="q">Suche</label>
+
+        <input
+            type="search"
+            id="q"
+            name="q"
+            value="{{ q }}"
+            placeholder="Projektname, Nummer oder Adresse"
+        >
+    </div>
+
+    <div class="filter-field">
+        <label for="status">Status</label>
+
+        <select
+            id="status"
+            name="status"
+        >
+            <option value="">
+                Alle Status
+            </option>
+
+            {% for wert, label in status_auswahl %}
+                <option
+                    value="{{ wert }}"
+                    {% if wert == status %}
+                        selected
+                    {% endif %}
+                >
+                    {{ label }}
+                </option>
+            {% endfor %}
+        </select>
+    </div>
+
+    <div class="filter-actions">
+        <button
+            type="submit"
+            class="filter-submit"
+        >
+            Filtern
+        </button>
+
+        {% if q or status %}
+            <a
+                href="{% url 'lager:projekte' %}"
+                class="filter-reset"
+            >
+                Zurücksetzen
+            </a>
+        {% endif %}
+
+        {% if perms.lager.add_projekt %}
+            <a
+                href="{% url 'admin:lager_projekt_add' %}"
+                class="excel-export-button"
+            >
+                + Projekt anlegen
+            </a>
+        {% endif %}
+    </div>
+</form>
+
+<section class="inventory-section">
+    <header class="section-heading">
+        <div>
+            <p class="eyebrow">
+                PROJEKTÜBERSICHT
+            </p>
+
+            <h2>
+                Alle Projekte
+            </h2>
+        </div>
+
+        <span>
+            {{ page_obj.paginator.count }} Projekte
+        </span>
+    </header>
+
+    <div
+        class="table-container"
+        tabindex="0"
+        role="region"
+        aria-label="Projekte"
+    >
+        <table class="inventory-table project-table">
+            <thead>
+                <tr>
+                    <th>Projekt</th>
+                    <th>Projektnummer</th>
+                    <th>Adresse</th>
+                    <th>Status</th>
+                    <th>Materialien</th>
+                    <th>Letzte Änderung</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for zeile in page_obj %}
+                    <tr>
+                        <td>
+                            <a
+                                href="{% url 'lager:projekt_detail' zeile.projekt.pk %}"
+                                class="artikel-detail-link"
+                            >
+                                {{ zeile.projekt.name }}
+                            </a>
+                        </td>
+
+                        <td>
+                            {{ zeile.projekt.nummer }}
+                        </td>
+
+                        <td>
+                            {{ zeile.projekt.adresse|default:"—" }}
+                        </td>
+
+                        <td>
+                            {% if zeile.projekt.status == "aktiv" %}
+                                <span class="status status-funktionsfaehig">
+                                    Aktiv
+                                </span>
+                            {% else %}
+                                <span class="status">
+                                    Abgeschlossen
+                                </span>
+                            {% endif %}
+                        </td>
+
+                        <td>
+                            {{ zeile.material_anzahl }}
+                        </td>
+
+                        <td>
+                            {{ zeile.projekt.aktualisiert_am|date:"d.m.Y H:i" }}
+
+                            <small>
+                                {% if zeile.projekt.zuletzt_geaendert_von %}
+                                    {{ zeile.projekt.zuletzt_geaendert_von.get_full_name|default:zeile.projekt.zuletzt_geaendert_von.username }}
+                                {% else %}
+                                    —
+                                {% endif %}
+                            </small>
+                        </td>
+                    </tr>
+                {% empty %}
+                    <tr>
+                        <td
+                            colspan="6"
+                            class="empty-table"
+                        >
+                            Keine Projekte gefunden.
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    {% if page_obj.paginator.num_pages > 1 %}
+        <nav
+            class="pagination"
+            aria-label="Seitennavigation"
+        >
+            <div class="pagination-info">
+                Seite {{ page_obj.number }}
+                von {{ page_obj.paginator.num_pages }}
+            </div>
+
+            <div class="pagination-buttons">
+                {% if page_obj.has_previous %}
+                    <a
+                        class="pagination-button"
+                        href="?{% if filter_query %}{{ filter_query }}&{% endif %}page={{ page_obj.previous_page_number }}"
+                    >
+                        Zurück
+                    </a>
+                {% else %}
+                    <span
+                        class="pagination-button is-disabled"
+                        aria-disabled="true"
+                    >
+                        Zurück
+                    </span>
+                {% endif %}
+
+                {% for nummer in page_obj.paginator.page_range %}
+                    {% if nummer == page_obj.number %}
+                        <span
+                            class="pagination-number is-active"
+                            aria-current="page"
+                        >
+                            {{ nummer }}
+                        </span>
+                    {% elif nummer >= page_obj.number|add:"-2" and nummer <= page_obj.number|add:"2" %}
+                        <a
+                            class="pagination-number"
+                            href="?{% if filter_query %}{{ filter_query }}&{% endif %}page={{ nummer }}"
+                        >
+                            {{ nummer }}
+                        </a>
+                    {% endif %}
+                {% endfor %}
+
+                {% if page_obj.has_next %}
+                    <a
+                        class="pagination-button"
+                        href="?{% if filter_query %}{{ filter_query }}&{% endif %}page={{ page_obj.next_page_number }}"
+                    >
+                        Weiter
+                    </a>
+                {% else %}
+                    <span
+                        class="pagination-button is-disabled"
+                        aria-disabled="true"
+                    >
+                        Weiter
+                    </span>
+                {% endif %}
+            </div>
+        </nav>
+    {% endif %}
+</section>
+{% endblock %}

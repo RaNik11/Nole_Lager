@@ -1,0 +1,246 @@
+{% extends "base.html" %}
+
+{% block title %}
+    {{ projekt.name }} | NOLE Lagerverwaltung
+{% endblock %}
+
+{% block content %}
+<div class="detail-shell">
+    <a
+        href="{% url 'lager:projekte' %}"
+        class="detail-back"
+    >
+        <span aria-hidden="true">←</span>
+        Zurück zu Projekte
+    </a>
+
+    <section class="detail-hero">
+        <div>
+            <p class="detail-eyebrow">PROJEKT</p>
+
+            <h1 class="detail-title">
+                {{ projekt.name }}
+            </h1>
+
+            <div class="detail-subline">
+                <span class="detail-pill">
+                    {{ projekt.nummer }}
+                </span>
+
+                {% if projekt.status == "aktiv" %}
+                    <span class="detail-pill is-green">
+                        Aktiv
+                    </span>
+                {% else %}
+                    <span class="detail-pill">
+                        Abgeschlossen
+                    </span>
+                {% endif %}
+            </div>
+        </div>
+
+        {% if perms.lager.change_projekt %}
+            <div class="detail-actions">
+                <a
+                    href="{% url 'admin:lager_projekt_change' projekt.pk %}"
+                    class="detail-action primary"
+                >
+                    Projekt bearbeiten
+                </a>
+            </div>
+        {% endif %}
+    </section>
+
+    <div class="detail-grid">
+        <section class="detail-card">
+            <header class="detail-card-head">
+                <h2>Projektinformationen</h2>
+            </header>
+
+            <dl class="detail-list">
+                <div class="detail-row">
+                    <dt>Projektnummer</dt>
+                    <dd>{{ projekt.nummer }}</dd>
+                </div>
+
+                <div class="detail-row">
+                    <dt>Adresse</dt>
+                    <dd>{{ projekt.adresse|default:"—" }}</dd>
+                </div>
+
+                <div class="detail-row">
+                    <dt>Status</dt>
+                    <dd>{{ projekt.get_status_display }}</dd>
+                </div>
+
+                <div class="detail-row">
+                    <dt>Materialarten</dt>
+                    <dd>{{ material_anzahl }}</dd>
+                </div>
+
+                <div class="detail-row">
+                    <dt>Letzte Änderung</dt>
+                    <dd>
+                        {{ projekt.aktualisiert_am|date:"d.m.Y H:i" }}
+                    </dd>
+                </div>
+
+                <div class="detail-row">
+                    <dt>Geändert von</dt>
+                    <dd>
+                        {% if projekt.zuletzt_geaendert_von %}
+                            {{ projekt.zuletzt_geaendert_von.get_full_name|default:projekt.zuletzt_geaendert_von.username }}
+                        {% else %}
+                            —
+                        {% endif %}
+                    </dd>
+                </div>
+            </dl>
+        </section>
+
+        <section class="detail-card">
+            <header class="detail-card-head">
+                <h2>Zusammenfassung</h2>
+            </header>
+
+            <dl class="detail-list">
+                <div class="detail-row">
+                    <dt>Aktive Materialien</dt>
+                    <dd class="detail-menge">
+                        {{ material_anzahl }}
+                    </dd>
+                </div>
+
+                <div class="detail-row">
+                    <dt>Erstellt</dt>
+                    <dd>
+                        {{ projekt.erstellt_am|date:"d.m.Y H:i" }}
+                    </dd>
+                </div>
+
+                <div class="detail-row">
+                    <dt>Aktualisiert</dt>
+                    <dd>
+                        {{ projekt.aktualisiert_am|date:"d.m.Y H:i" }}
+                    </dd>
+                </div>
+            </dl>
+        </section>
+
+        <section class="detail-card full">
+            <header class="detail-card-head">
+                <h2>Materialien auf dem Projekt</h2>
+            </header>
+
+            <div
+                class="table-container"
+                tabindex="0"
+                role="region"
+                aria-label="Projektmaterialien"
+            >
+                <table class="inventory-table project-material-table">
+                    <thead>
+                        <tr>
+                            <th>Material</th>
+                            <th>Ausgegeben</th>
+                            <th>Zurückgegeben</th>
+                            <th>Aktuell auf Projekt</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        {% for material in materialien %}
+                            <tr>
+                                <td>
+                                    <a
+                                        href="{% url 'lager:artikel_detail' material.artikel_id %}"
+                                        class="artikel-detail-link"
+                                    >
+                                        {{ material.bezeichnung }}
+                                    </a>
+                                </td>
+
+                                <td>
+                                    {{ material.ausgegeben }}
+                                    {{ material.einheit }}
+                                </td>
+
+                                <td>
+                                    {{ material.zurueck }}
+                                    {{ material.einheit }}
+                                </td>
+
+                                <td>
+                                    <strong>
+                                        {{ material.aktuell }}
+                                        {{ material.einheit }}
+                                    </strong>
+                                </td>
+                            </tr>
+                        {% empty %}
+                            <tr>
+                                <td
+                                    colspan="4"
+                                    class="empty-table"
+                                >
+                                    Auf diesem Projekt befinden sich aktuell keine Materialien.
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <section class="detail-card full">
+            <header class="detail-card-head">
+                <h2>Letzte Lagerbewegungen</h2>
+            </header>
+
+            {% if letzte_bewegungen %}
+                <div class="activity-list">
+                    {% for bewegung in letzte_bewegungen %}
+                        <div class="activity-item">
+                            <span
+                                class="activity-icon"
+                                aria-hidden="true"
+                            >
+                                ↻
+                            </span>
+
+                            <div class="activity-main">
+                                <strong>
+                                    {{ bewegung.artikel.bezeichnung }}
+                                </strong>
+
+                                <span>
+                                    {{ bewegung.get_aktion_display }}
+                                    ·
+                                    {{ bewegung.menge }}
+                                    {{ bewegung.get_einheit_display }}
+                                    ·
+                                    {{ bewegung.benutzername }}
+                                </span>
+
+                                {% if bewegung.notiz %}
+                                    <span>
+                                        {{ bewegung.notiz }}
+                                    </span>
+                                {% endif %}
+                            </div>
+
+                            <span class="activity-time">
+                                {{ bewegung.erstellt_am|date:"d.m.Y H:i" }}
+                            </span>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <div class="detail-empty">
+                    Für dieses Projekt wurden noch keine Lagerbewegungen gespeichert.
+                </div>
+            {% endif %}
+        </section>
+    </div>
+</div>
+{% endblock %}
