@@ -1,19 +1,54 @@
 {% extends "admin/base.html" %}
 {% load static %}
 
+
 {% block title %}
-    {% if subtitle %}{{ subtitle }} | {% endif %}
+    {% if subtitle %}
+        {{ subtitle }} |
+    {% endif %}
     {{ title }} | NOLE Administration
 {% endblock %}
 
-{% block extrastyle %}
+
+{% block extrahead %}
     {{ block.super }}
-    <link rel="stylesheet" href="{% static 'css/admin.css' %}?v=2">
+
+    <script>
+        (() => {
+            const savedTheme = localStorage.getItem(
+                "nole-admin-theme"
+            );
+
+            if (savedTheme === "dark") {
+                document.documentElement.setAttribute(
+                    "data-admin-theme",
+                    "dark"
+                );
+            }
+        })();
+    </script>
 {% endblock %}
 
+
+{% block extrastyle %}
+    {{ block.super }}
+
+    <link
+        rel="stylesheet"
+        href="{% static 'css/admin.css' %}?v=7"
+    >
+{% endblock %}
+
+
 {% block branding %}
-    <a href="{% url 'admin:index' %}" class="nole-admin-brand">
-        <span class="nole-admin-brand-dot" aria-hidden="true"></span>
+    <a
+        href="{% url 'admin:index' %}"
+        class="nole-admin-brand"
+    >
+        <span
+            class="nole-admin-brand-dot"
+            aria-hidden="true"
+        ></span>
 
         <span class="nole-admin-brand-copy">
             <strong>NOLE</strong>
@@ -22,9 +57,183 @@
     </a>
 {% endblock %}
 
+
+{% block usertools %}
+    {% if has_permission %}
+        <div
+            id="user-tools"
+            class="nole-admin-toolbar"
+        >
+            <div class="nole-admin-user">
+                <span
+                    class="nole-admin-avatar"
+                    aria-hidden="true"
+                >
+                    {{ user.get_username|slice:":1"|upper }}
+                </span>
+
+                <span class="nole-admin-username">
+                    {{ user.get_username }}
+                </span>
+            </div>
+
+            <div class="nole-admin-links">
+                {% if site_url %}
+                    <a
+                        href="{{ site_url }}"
+                        class="nole-toolbar-link"
+                    >
+                        Website anzeigen
+                    </a>
+                {% endif %}
+
+                <a
+                    href="{% url 'admin:password_change' %}"
+                    class="nole-toolbar-link"
+                >
+                    Passwort ändern
+                </a>
+            </div>
+
+            <span
+                class="nole-toolbar-divider"
+                aria-hidden="true"
+            ></span>
+
+            <button
+                type="button"
+                class="nole-theme-switch"
+                data-nole-theme-switch
+                aria-label="Darstellung wechseln"
+                title="Darstellung wechseln"
+            >
+                <span
+                    class="nole-theme-icon nole-theme-sun"
+                    aria-hidden="true"
+                >
+                    ☀
+                </span>
+
+                <span
+                    class="nole-theme-switch-track"
+                    aria-hidden="true"
+                >
+                    <span class="nole-theme-switch-knob"></span>
+                </span>
+
+                <span
+                    class="nole-theme-icon nole-theme-moon"
+                    aria-hidden="true"
+                >
+                    ☾
+                </span>
+            </button>
+
+            <span
+                class="nole-toolbar-divider"
+                aria-hidden="true"
+            ></span>
+
+            <div class="nole-admin-actions">
+                <a
+                    href="{% url 'lager:home' %}"
+                    class="nole-lager-button"
+                >
+                    <span aria-hidden="true">←</span>
+                    Lagerverwaltung
+                </a>
+
+                <form
+                    method="post"
+                    action="{% url 'admin:logout' %}"
+                    class="nole-logout-form"
+                >
+                    {% csrf_token %}
+
+                    <button
+                        type="submit"
+                        class="nole-logout-button"
+                    >
+                        Abmelden
+                    </button>
+                </form>
+            </div>
+        </div>
+    {% endif %}
+{% endblock %}
+
+
 {% block nav-global %}
-    <a href="/" class="nole-back-link">
-        <span aria-hidden="true">←</span>
-        Lagerverwaltung
-    </a>
+{% endblock %}
+
+
+{% block footer %}
+    {{ block.super }}
+
+    <script>
+        (() => {
+            const root = document.documentElement;
+
+            const button = document.querySelector(
+                "[data-nole-theme-switch]"
+            );
+
+            if (!button) {
+                return;
+            }
+
+            const updateButton = () => {
+                const dark = (
+                    root.getAttribute(
+                        "data-admin-theme"
+                    ) === "dark"
+                );
+
+                button.setAttribute(
+                    "aria-pressed",
+                    dark ? "true" : "false"
+                );
+
+                button.title = dark
+                    ? "Helle Darstellung"
+                    : "Dunkle Darstellung";
+            };
+
+            button.addEventListener(
+                "click",
+                () => {
+                    const dark = (
+                        root.getAttribute(
+                            "data-admin-theme"
+                        ) === "dark"
+                    );
+
+                    if (dark) {
+                        root.removeAttribute(
+                            "data-admin-theme"
+                        );
+
+                        localStorage.setItem(
+                            "nole-admin-theme",
+                            "light"
+                        );
+                    } else {
+                        root.setAttribute(
+                            "data-admin-theme",
+                            "dark"
+                        );
+
+                        localStorage.setItem(
+                            "nole-admin-theme",
+                            "dark"
+                        );
+                    }
+
+                    updateButton();
+                }
+            );
+
+            updateButton();
+        })();
+    </script>
 {% endblock %}

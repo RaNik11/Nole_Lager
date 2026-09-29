@@ -2527,3 +2527,1332 @@ body.movement-modal-open {
         transition: none !important;
     }
 }
+.navigation-user {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-left: 6px;
+}
+
+.navigation-separator {
+    width: 1px;
+    height: 28px;
+
+    margin-right: 4px;
+
+    background: rgba(21, 52, 71, 0.14);
+}
+
+.user-name {
+    color: #667178;
+
+    font-size: 13px;
+    font-weight: 500;
+}
+
+@media (max-width: 760px) {
+    .navigation-user {
+        width: 100%;
+        margin-left: 0;
+        padding-top: 12px;
+
+        border-top: 1px solid rgba(21, 52, 71, 0.10);
+    }
+
+    .navigation-separator {
+        display: none;
+    }
+}
+
+/* =========================================================
+   NOLE Lagerverwaltung - Theme Switch
+   ========================================================= */
+
+html {
+    color-scheme: light;
+}
+
+.navigation-user {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-left: 6px;
+}
+
+.navigation-separator {
+    width: 1px;
+    height: 28px;
+    margin: 0 4px;
+    flex: 0 0 1px;
+    background: var(--color-border-strong);
+}
+
+.user-name {
+    color: var(--color-text-secondary);
+    font-size: 13px;
+    font-weight: 550;
+    white-space: nowrap;
+}
+
+.logout-form {
+    margin: 0;
+}
+
+.logout-button {
+    min-height: 40px;
+    padding: 0 14px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid transparent;
+    border-radius: 980px;
+    background: rgb(118 118 128 / 8%);
+    color: var(--color-text-secondary);
+    font-size: 13px;
+    font-weight: 650;
+    cursor: pointer;
+    transition:
+        background-color var(--transition),
+        color var(--transition),
+        transform var(--transition);
+}
+
+.logout-button:hover {
+    background: rgb(118 118 128 / 14%);
+    color: var(--color-text);
+}
+
+.logout-button:active {
+    transform: scale(0.97);
+}
+
+.lager-theme-switch {
+    height: 40px;
+    padding: 0 9px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    border: 1px solid var(--color-border);
+    border-radius: 980px;
+    background: rgb(118 118 128 / 7%);
+    color: var(--color-text-secondary);
+    box-shadow: none;
+    cursor: pointer;
+    transition:
+        background-color var(--transition),
+        border-color var(--transition),
+        transform var(--transition);
+}
+
+.lager-theme-switch:hover {
+    background: rgb(118 118 128 / 12%);
+    border-color: var(--color-border-strong);
+}
+
+.lager-theme-switch:active {
+    transform: scale(0.97);
+}
+
+.lager-theme-icon {
+    width: 15px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--color-text-tertiary);
+    font-size: 13px;
+    line-height: 1;
+    transition:
+        color 180ms ease,
+        opacity 180ms ease;
+}
+
+.lager-theme-sun {
+    color: var(--color-text-secondary);
+}
+
+.lager-theme-moon {
+    opacity: 0.55;
+}
+
+.lager-theme-track {
+    width: 32px;
+    height: 19px;
+    position: relative;
+    display: block;
+    border-radius: 999px;
+    background: rgb(118 118 128 / 22%);
+    transition: background-color 180ms ease;
+}
+
+.lager-theme-knob {
+    width: 15px;
+    height: 15px;
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    border-radius: 50%;
+    background: #ffffff;
+    box-shadow: 0 1px 3px rgb(0 0 0 / 20%);
+    transition:
+        transform 180ms ease,
+        background-color 180ms ease;
+}
+
+/* =========================================================
+   NOLE Lagerverwaltung - Dark Theme
+   ========================================================= */
+
+html[data-theme="dark"] {
+    color-scheme: dark;
+
+    --color-background: #111416;
+    --color-surface: rgb(28 32 34 / 90%);
+    --color-surface-solid: #1c2022;
+    --color-surface-muted: #252a2c;
+
+    --color-text: #f2f4f3;
+    --color-text-secondary: #a8b0ac;
+    --color-text-tertiary: #777f7b;
+
+    --color-border: rgb(255 255 255 / 8%);
+    --color-border-strong: rgb(255 255 255 / 14%);
+
+    --color-accent: #43c77f;
+    --color-accent-hover: #69d99d;
+    --color-accent-soft: rgb(67 199 127 / 12%);
+
+    --color-danger: #ff7b75;
+    --color-warning: #e9b85f;
+
+    --shadow-small:
+        0 1px 2px rgb(0 0 0 / 18%),
+        0 5px 16px rgb(0 0 0 / 14%);
+
+    --shadow-medium:
+        0 2px 5px rgb(0 0 0 / 20%),
+        0 16px 38px rgb(0 0 0 / 25%);
+}
+
+html[data-theme="dark"] body {
+    background:
+        radial-gradient(
+            circle at 15% -10%,
+            rgb(67 199 127 / 9%),
+            transparent 30%
+        ),
+        var(--color-background);
+    color: var(--color-text);
+}
+
+html[data-theme="dark"] .header {
+    background-color: rgb(22 26 28 / 84%);
+    border-bottom-color: var(--color-border);
+}
+
+html[data-theme="dark"] .navigation a {
+    color: var(--color-text-secondary);
+}
+
+html[data-theme="dark"] .navigation a:hover {
+    background-color: rgb(255 255 255 / 7%);
+    color: var(--color-text);
+}
+
+html[data-theme="dark"] .navigation-separator {
+    background: var(--color-border-strong);
+}
+
+html[data-theme="dark"] .logout-button,
+html[data-theme="dark"] .lager-theme-switch {
+    background: rgb(255 255 255 / 5%);
+    border-color: var(--color-border);
+    color: var(--color-text-secondary);
+}
+
+html[data-theme="dark"] .logout-button:hover,
+html[data-theme="dark"] .lager-theme-switch:hover {
+    background: rgb(255 255 255 / 9%);
+    color: var(--color-text);
+}
+
+html[data-theme="dark"] .lager-theme-track {
+    background: var(--color-accent);
+}
+
+html[data-theme="dark"] .lager-theme-knob {
+    transform: translateX(13px);
+}
+
+html[data-theme="dark"] .lager-theme-sun {
+    color: var(--color-text-tertiary);
+}
+
+html[data-theme="dark"] .lager-theme-moon {
+    color: var(--color-accent-hover);
+    opacity: 1;
+}
+
+html[data-theme="dark"] .bestand-navigation {
+    background: #181c1e;
+    border-color: var(--color-border);
+}
+
+html[data-theme="dark"] .bestand-tab {
+    background: #202527;
+    color: var(--color-text-secondary);
+}
+
+html[data-theme="dark"] .bestand-tab:hover {
+    background: #272d2f;
+    color: var(--color-text);
+}
+
+html[data-theme="dark"] .bestand-tab.is-active {
+    background: #303638;
+    border-color: var(--color-border-strong);
+    color: var(--color-text);
+    box-shadow:
+        0 1px 2px rgb(0 0 0 / 26%),
+        0 5px 16px rgb(0 0 0 / 22%);
+}
+
+html[data-theme="dark"] .inventory-filter {
+    background-color: var(--color-surface);
+    border-color: var(--color-border);
+}
+
+html[data-theme="dark"] .filter-field input,
+html[data-theme="dark"] .filter-field select,
+html[data-theme="dark"] .movement-field input,
+html[data-theme="dark"] .movement-field select,
+html[data-theme="dark"] .movement-field textarea {
+    background-color: rgb(255 255 255 / 6%);
+    border-color: transparent;
+    color: var(--color-text);
+}
+
+html[data-theme="dark"] .filter-field input:hover,
+html[data-theme="dark"] .filter-field select:hover,
+html[data-theme="dark"] .movement-field input:hover,
+html[data-theme="dark"] .movement-field select:hover,
+html[data-theme="dark"] .movement-field textarea:hover {
+    background-color: rgb(255 255 255 / 9%);
+}
+
+html[data-theme="dark"] .filter-field input:focus,
+html[data-theme="dark"] .filter-field select:focus,
+html[data-theme="dark"] .movement-field input:focus,
+html[data-theme="dark"] .movement-field select:focus,
+html[data-theme="dark"] .movement-field textarea:focus {
+    background-color: #202527;
+    border-color: var(--color-accent);
+    box-shadow: 0 0 0 4px rgb(67 199 127 / 12%);
+}
+
+html[data-theme="dark"] select option {
+    background: #1c2022;
+    color: var(--color-text);
+}
+
+html[data-theme="dark"] .filter-reset,
+html[data-theme="dark"] .movement-cancel {
+    background-color: rgb(255 255 255 / 6%);
+    color: var(--color-text-secondary);
+}
+
+html[data-theme="dark"] .filter-reset:hover,
+html[data-theme="dark"] .movement-cancel:hover {
+    background-color: rgb(255 255 255 / 10%);
+    color: var(--color-text);
+}
+
+html[data-theme="dark"] .inventory-section,
+html[data-theme="dark"] .inventory-card,
+html[data-theme="dark"] .dashboard-card {
+    background-color: var(--color-surface-solid);
+    border-color: var(--color-border);
+}
+
+html[data-theme="dark"] .section-heading {
+    background-color: rgb(28 32 34 / 94%);
+    border-bottom-color: var(--color-border);
+}
+
+html[data-theme="dark"] .section-heading > span {
+    background-color: var(--color-surface-muted);
+    border-color: var(--color-border);
+}
+
+html[data-theme="dark"] .inventory-table th,
+html[data-theme="dark"] .bestand-table th {
+    background-color: rgb(37 42 44 / 96%);
+    border-bottom-color: var(--color-border-strong);
+    color: var(--color-text-secondary);
+}
+
+html[data-theme="dark"] .inventory-table td,
+html[data-theme="dark"] .bestand-table td {
+    border-bottom-color: var(--color-border);
+    color: #d6dbd8;
+}
+
+html[data-theme="dark"] .inventory-table tbody tr {
+    background-color: #1c2022;
+}
+
+html[data-theme="dark"] .inventory-table tbody tr:nth-child(even) {
+    background-color: #202426;
+}
+
+html[data-theme="dark"] .inventory-table tbody tr:hover {
+    background-color: var(--color-accent-soft);
+}
+
+html[data-theme="dark"] .table-container {
+    scrollbar-color: #4b5450 transparent;
+}
+
+html[data-theme="dark"] .table-container::-webkit-scrollbar-thumb {
+    background-color: #4b5450;
+    border-color: #1c2022;
+}
+
+html[data-theme="dark"] .table-container::-webkit-scrollbar-thumb:hover {
+    background-color: #66706b;
+}
+
+html[data-theme="dark"] .status-funktionsfaehig {
+    background-color: rgb(67 199 127 / 14%);
+    color: #74dfa6;
+}
+
+html[data-theme="dark"] .status-defekt {
+    background-color: rgb(233 184 95 / 14%);
+    color: #f1c96f;
+}
+
+html[data-theme="dark"] .status-schrott {
+    background-color: rgb(255 123 117 / 13%);
+    color: #ff9691;
+}
+
+html[data-theme="dark"] .footer {
+    background-color: rgb(18 21 23 / 86%);
+    border-top-color: var(--color-border);
+}
+
+html[data-theme="dark"] .pagination {
+    background-color: rgb(24 28 30 / 92%);
+    border-top-color: var(--color-border);
+}
+
+html[data-theme="dark"] .pagination-button,
+html[data-theme="dark"] .pagination-number {
+    background-color: #24292b;
+    border-color: var(--color-border);
+    color: var(--color-text);
+}
+
+html[data-theme="dark"] .pagination-button:hover,
+html[data-theme="dark"] .pagination-number:hover {
+    background-color: var(--color-accent-soft);
+    border-color: rgb(67 199 127 / 28%);
+    color: var(--color-accent-hover);
+}
+
+html[data-theme="dark"] .pagination-button.is-disabled {
+    background-color: #202426;
+    color: #666e6a;
+}
+
+html[data-theme="dark"] .quantity-button,
+html[data-theme="dark"] .quantity-more {
+    background-color: #282e30;
+    border-color: var(--color-border-strong);
+    color: var(--color-text-secondary);
+}
+
+html[data-theme="dark"] .quantity-button:hover,
+html[data-theme="dark"] .quantity-more:hover {
+    background-color: var(--color-accent-soft);
+    border-color: rgb(67 199 127 / 28%);
+    color: var(--color-accent-hover);
+}
+
+html[data-theme="dark"] .quantity-plus {
+    background-color: var(--color-accent);
+    border-color: var(--color-accent);
+    color: #0e2117;
+}
+
+html[data-theme="dark"] .quantity-plus:hover {
+    background-color: var(--color-accent-hover);
+    border-color: var(--color-accent-hover);
+    color: #0e2117;
+}
+
+html[data-theme="dark"] .inventory-card-data dd {
+    color: #d6dbd8;
+}
+
+html[data-theme="dark"] .mobile-empty-state {
+    background: var(--color-surface-solid);
+    border-color: var(--color-border);
+}
+
+html[data-theme="dark"] .movement-modal-backdrop {
+    background: rgb(3 7 9 / 68%);
+}
+
+html[data-theme="dark"] .movement-dialog {
+    background: rgb(28 32 34 / 98%);
+    border-color: rgb(255 255 255 / 10%);
+    box-shadow:
+        0 28px 90px rgb(0 0 0 / 48%),
+        0 4px 18px rgb(0 0 0 / 28%);
+}
+
+html[data-theme="dark"] .movement-header {
+    border-bottom-color: var(--color-border);
+}
+
+html[data-theme="dark"] .movement-header h2 {
+    color: var(--color-text);
+}
+
+html[data-theme="dark"] .movement-article,
+html[data-theme="dark"] .movement-current span,
+html[data-theme="dark"] .movement-field label,
+html[data-theme="dark"] .movement-quantity-input span,
+html[data-theme="dark"] .movement-hint {
+    color: var(--color-text-secondary);
+}
+
+html[data-theme="dark"] .movement-close {
+    background: rgb(255 255 255 / 7%);
+    border-color: var(--color-border);
+    color: var(--color-text-secondary);
+}
+
+html[data-theme="dark"] .movement-close:hover {
+    background: rgb(255 255 255 / 11%);
+    color: var(--color-text);
+}
+
+html[data-theme="dark"] .movement-current {
+    background: var(--color-accent-soft);
+    border-color: rgb(67 199 127 / 16%);
+}
+
+html[data-theme="dark"] .movement-current strong {
+    color: var(--color-accent-hover);
+}
+
+html[data-theme="dark"] .movement-error {
+    background: rgb(255 123 117 / 10%);
+    border-color: rgb(255 123 117 / 18%);
+    color: #ff9691;
+}
+
+html[data-theme="dark"] .artikel-detail-link:hover {
+    color: var(--color-accent-hover);
+}
+
+html[data-theme="dark"] .excel-export-button {
+    background: var(--color-accent-soft);
+    border-color: rgb(67 199 127 / 16%);
+    color: var(--color-accent-hover);
+}
+
+html[data-theme="dark"] .excel-export-button:hover {
+    background: rgb(67 199 127 / 18%);
+    border-color: rgb(67 199 127 / 28%);
+}
+
+@media (max-width: 760px) {
+    .navigation-user {
+        width: 100%;
+        margin-left: 0;
+        padding-top: 12px;
+        border-top: 1px solid var(--color-border);
+    }
+
+    .navigation-separator {
+        display: none;
+    }
+
+    html[data-theme="dark"] .section-heading > span {
+        background: rgb(28 32 34 / 88%);
+    }
+}
+
+@media (max-width: 560px) {
+    .lager-theme-switch {
+        min-height: 42px;
+    }
+}
+
+/* =========================================================
+   Shared detail pages (Artikel / Projekte)
+   ========================================================= */
+
+.detail-shell {
+    width: 100%;
+    max-width: 1180px;
+    margin: 0 auto;
+}
+
+.detail-back {
+    min-height: 40px;
+    padding: 0 14px;
+    margin-bottom: 22px;
+
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+
+    background: var(--color-surface-muted);
+    border: 1px solid var(--color-border);
+    border-radius: 12px;
+
+    color: var(--color-text);
+
+    font-size: 13px;
+    font-weight: 650;
+    text-decoration: none;
+
+    transition:
+        background-color var(--transition),
+        border-color var(--transition),
+        transform var(--transition);
+}
+
+.detail-back:hover {
+    background: var(--color-surface-solid);
+    border-color: var(--color-border-strong);
+}
+
+.detail-back:active {
+    transform: scale(0.98);
+}
+
+.detail-hero {
+    margin-bottom: 18px;
+    padding: 26px;
+
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 24px;
+
+    background: var(--color-surface-solid);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-large);
+
+    box-shadow: var(--shadow-small);
+}
+
+.detail-eyebrow {
+    margin: 0 0 8px;
+
+    color: var(--color-accent);
+
+    font-size: 11px;
+    font-weight: 750;
+    letter-spacing: 0.11em;
+    text-transform: uppercase;
+}
+
+.detail-title {
+    max-width: 820px;
+    margin: 0;
+
+    color: var(--color-text);
+
+    font-size: clamp(26px, 4vw, 42px);
+    font-weight: 720;
+    line-height: 1.08;
+    letter-spacing: -0.035em;
+}
+
+.detail-subline {
+    margin-top: 14px;
+
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 12px;
+
+    color: var(--color-text-secondary);
+    font-size: 13px;
+}
+
+.detail-pill {
+    min-height: 30px;
+    padding: 0 11px;
+
+    display: inline-flex;
+    align-items: center;
+
+    background: var(--color-surface-muted);
+    border: 1px solid var(--color-border);
+    border-radius: 999px;
+
+    color: var(--color-text-secondary);
+
+    font-size: 12px;
+    font-weight: 650;
+}
+
+.detail-pill.is-green {
+    background: var(--color-accent-soft);
+    border-color: transparent;
+
+    color: var(--color-accent-hover);
+}
+
+.detail-actions {
+    min-width: 190px;
+
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+}
+
+.detail-action {
+    min-height: 44px;
+    padding: 0 16px;
+
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    background: var(--color-surface-muted);
+    border: 1px solid var(--color-border);
+    border-radius: 13px;
+
+    color: var(--color-text);
+
+    font-size: 13px;
+    font-weight: 680;
+    text-decoration: none;
+
+    transition:
+        background-color var(--transition),
+        border-color var(--transition),
+        transform var(--transition);
+}
+
+.detail-action:hover {
+    background: var(--color-surface-solid);
+    border-color: var(--color-border-strong);
+}
+
+.detail-action:active {
+    transform: scale(0.98);
+}
+
+.detail-action.primary {
+    background: var(--color-accent);
+    border-color: var(--color-accent);
+    color: #ffffff;
+}
+
+.detail-action.primary:hover {
+    background: var(--color-accent-hover);
+    border-color: var(--color-accent-hover);
+}
+
+.detail-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px;
+}
+
+.detail-card {
+    overflow: hidden;
+
+    background: var(--color-surface-solid);
+    border: 1px solid var(--color-border);
+    border-radius: 18px;
+
+    box-shadow: var(--shadow-small);
+}
+
+.detail-card.full {
+    grid-column: 1 / -1;
+}
+
+.detail-card-head {
+    padding: 17px 19px;
+
+    background: color-mix(in srgb, var(--color-surface-solid) 82%, var(--color-surface-muted));
+    border-bottom: 1px solid var(--color-border);
+}
+
+.detail-card-head h2 {
+    margin: 0;
+
+    color: var(--color-text);
+
+    font-size: 17px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+}
+
+.detail-list {
+    margin: 0;
+}
+
+.detail-row {
+    padding: 14px 19px;
+
+    display: grid;
+    grid-template-columns: minmax(145px, 0.8fr) minmax(0, 1.4fr);
+    gap: 18px;
+}
+
+.detail-row + .detail-row {
+    border-top: 1px solid var(--color-border);
+}
+
+.detail-row dt {
+    color: var(--color-text-secondary);
+
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.detail-row dd {
+    margin: 0;
+
+    color: var(--color-text);
+
+    font-size: 13px;
+    font-weight: 650;
+
+    overflow-wrap: anywhere;
+}
+
+.detail-menge {
+    color: var(--color-accent-hover) !important;
+    font-size: 20px !important;
+}
+
+.activity-list {
+    padding: 8px;
+}
+
+.activity-item {
+    min-height: 58px;
+    padding: 8px 10px;
+
+    display: grid;
+    grid-template-columns: 42px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 12px;
+
+    border-radius: 12px;
+
+    transition: background-color var(--transition);
+}
+
+.activity-item + .activity-item {
+    border-top: 1px solid var(--color-border);
+    border-top-left-radius: 0;
+    border-top-right-radius: 0;
+}
+
+.activity-item:hover {
+    background: var(--color-surface-muted);
+}
+
+.activity-icon {
+    width: 34px;
+    height: 34px;
+
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    background: var(--color-accent-soft);
+    border-radius: 10px;
+
+    color: var(--color-accent);
+
+    font-weight: 800;
+}
+
+.activity-main {
+    min-width: 0;
+
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+.activity-main strong {
+    color: var(--color-text);
+    font-size: 13px;
+}
+
+.activity-main span,
+.activity-time {
+    color: var(--color-text-secondary);
+    font-size: 11px;
+}
+
+.activity-time {
+    white-space: nowrap;
+}
+
+.detail-empty {
+    padding: 24px;
+
+    color: var(--color-text-secondary);
+
+    font-size: 13px;
+    text-align: center;
+}
+
+/* Aktivitäten: fünf Filterfelder plus Aktionen */
+.history-filter {
+    grid-template-columns:
+        minmax(240px, 1.6fr)
+        minmax(150px, 0.85fr)
+        minmax(150px, 0.85fr)
+        minmax(145px, 0.75fr)
+        minmax(145px, 0.75fr)
+        auto;
+}
+
+/* Neutraler Projektstatus */
+.status-neutral {
+    background: var(--color-surface-muted);
+    color: var(--color-text-secondary);
+}
+
+/* =========================================================
+   Detail pages - Dark refinements
+   ========================================================= */
+
+html[data-theme="dark"] .detail-hero,
+html[data-theme="dark"] .detail-card {
+    background: var(--color-surface-solid);
+    border-color: var(--color-border);
+}
+
+html[data-theme="dark"] .detail-card-head {
+    background: #23282a;
+    border-bottom-color: var(--color-border);
+}
+
+html[data-theme="dark"] .detail-back,
+html[data-theme="dark"] .detail-action:not(.primary),
+html[data-theme="dark"] .detail-pill,
+html[data-theme="dark"] .status-neutral {
+    background: var(--color-surface-muted);
+    border-color: var(--color-border);
+    color: var(--color-text-secondary);
+}
+
+html[data-theme="dark"] .detail-back:hover,
+html[data-theme="dark"] .detail-action:not(.primary):hover {
+    background: #303638;
+    border-color: var(--color-border-strong);
+    color: var(--color-text);
+}
+
+html[data-theme="dark"] .detail-action.primary {
+    color: #0e2117;
+}
+
+html[data-theme="dark"] .activity-item:hover {
+    background: #252a2c;
+}
+
+/* =========================================================
+   Detail pages - Responsive
+   ========================================================= */
+
+@media (max-width: 1250px) {
+    .history-filter {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .history-filter .filter-actions {
+        grid-column: 1 / -1;
+    }
+}
+
+@media (max-width: 820px) {
+    .detail-hero {
+        flex-direction: column;
+    }
+
+    .detail-actions {
+        width: 100%;
+        min-width: 0;
+    }
+
+    .detail-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .detail-card.full {
+        grid-column: auto;
+    }
+
+    .history-filter {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 760px) {
+    .history-filter {
+        grid-template-columns: 1fr;
+    }
+
+    .history-filter .filter-actions {
+        grid-column: auto;
+    }
+}
+
+@media (max-width: 540px) {
+    .detail-hero {
+        padding: 20px;
+    }
+
+    .detail-row {
+        grid-template-columns: 1fr;
+        gap: 5px;
+    }
+
+    .activity-item {
+        grid-template-columns: 38px minmax(0, 1fr);
+    }
+
+    .activity-time {
+        grid-column: 2;
+    }
+}
+
+/* =========================================================
+   Premium Pagination - final override
+   Klare aktive Seite in Light + Dark Mode
+   ========================================================= */
+
+.pagination {
+    min-height: 82px;
+    padding: 17px 22px;
+
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+
+    background:
+        linear-gradient(
+            180deg,
+            color-mix(in srgb, var(--color-surface-solid) 96%, transparent),
+            color-mix(in srgb, var(--color-surface-muted) 72%, transparent)
+        );
+    border-top: 1px solid var(--color-border);
+}
+
+.pagination-info {
+    min-height: 36px;
+    padding: 0 12px;
+
+    display: inline-flex;
+    align-items: center;
+
+    background: var(--color-surface-muted);
+    border: 1px solid var(--color-border);
+    border-radius: 999px;
+
+    color: var(--color-text-secondary);
+
+    font-size: 12px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.pagination-buttons {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+}
+
+.pagination-button,
+.pagination-number {
+    min-width: 42px;
+    height: 42px;
+    padding: 0 14px;
+
+    position: relative;
+
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    background: var(--color-surface-muted);
+    border: 1px solid var(--color-border-strong);
+    border-radius: 999px;
+
+    color: var(--color-text-secondary);
+
+    font-size: 13px;
+    font-weight: 720;
+    line-height: 1;
+    text-decoration: none;
+
+    box-shadow: 0 1px 2px rgb(0 0 0 / 4%);
+
+    transition:
+        color 160ms ease,
+        background-color 160ms ease,
+        border-color 160ms ease,
+        box-shadow 160ms ease,
+        transform 160ms ease;
+}
+
+.pagination-number {
+    width: 42px;
+    padding: 0;
+}
+
+.pagination-button:hover,
+.pagination-number:hover {
+    background: var(--color-accent-soft);
+    border-color: color-mix(in srgb, var(--color-accent) 38%, transparent);
+    color: var(--color-accent-hover);
+
+    box-shadow:
+        0 3px 10px rgb(0 0 0 / 7%),
+        0 0 0 3px color-mix(in srgb, var(--color-accent) 8%, transparent);
+
+    transform: translateY(-1px);
+}
+
+.pagination-number.is-active,
+.pagination-number[aria-current="page"] {
+    background: linear-gradient(
+        145deg,
+        color-mix(in srgb, var(--color-accent) 92%, white),
+        var(--color-accent)
+    ) !important;
+    border-color: var(--color-accent) !important;
+
+    color: #ffffff !important;
+
+    box-shadow:
+        0 0 0 4px color-mix(in srgb, var(--color-accent) 18%, transparent),
+        0 8px 22px color-mix(in srgb, var(--color-accent) 30%, transparent) !important;
+
+    transform: translateY(-1px) scale(1.06);
+}
+
+.pagination-number.is-active::after,
+.pagination-number[aria-current="page"]::after {
+    content: "";
+
+    width: 5px;
+    height: 5px;
+
+    position: absolute;
+    left: 50%;
+    bottom: -9px;
+
+    background: var(--color-accent);
+    border-radius: 50%;
+
+    box-shadow: 0 0 10px color-mix(in srgb, var(--color-accent) 70%, transparent);
+
+    transform: translateX(-50%);
+}
+
+.pagination-number.is-active:hover,
+.pagination-number[aria-current="page"]:hover {
+    color: #ffffff !important;
+
+    box-shadow:
+        0 0 0 5px color-mix(in srgb, var(--color-accent) 20%, transparent),
+        0 10px 26px color-mix(in srgb, var(--color-accent) 34%, transparent) !important;
+
+    transform: translateY(-2px) scale(1.07);
+}
+
+.pagination-button.is-disabled {
+    background: var(--color-surface-muted);
+    border-color: var(--color-border);
+
+    color: var(--color-text-tertiary);
+
+    cursor: default;
+    opacity: 0.48;
+    pointer-events: none;
+    box-shadow: none;
+}
+
+.pagination-button:active,
+.pagination-number:active {
+    transform: scale(0.95);
+}
+
+/* Dark mode: generic dark pagination rules above must not hide active page */
+html[data-theme="dark"] .pagination {
+    background:
+        linear-gradient(
+            180deg,
+            rgb(28 32 34 / 96%),
+            rgb(24 28 30 / 96%)
+        );
+    border-top-color: var(--color-border);
+}
+
+html[data-theme="dark"] .pagination-info {
+    background: #24292b;
+    border-color: var(--color-border);
+    color: var(--color-text-secondary);
+}
+
+html[data-theme="dark"] .pagination-button,
+html[data-theme="dark"] .pagination-number {
+    background: #24292b;
+    border-color: var(--color-border-strong);
+    color: #d6dbd8;
+
+    box-shadow:
+        0 1px 2px rgb(0 0 0 / 24%),
+        inset 0 1px 0 rgb(255 255 255 / 2%);
+}
+
+html[data-theme="dark"] .pagination-button:hover,
+html[data-theme="dark"] .pagination-number:hover {
+    background: rgb(67 199 127 / 13%);
+    border-color: rgb(67 199 127 / 38%);
+    color: var(--color-accent-hover);
+
+    box-shadow:
+        0 4px 14px rgb(0 0 0 / 24%),
+        0 0 0 3px rgb(67 199 127 / 8%);
+}
+
+html[data-theme="dark"] .pagination-number.is-active,
+html[data-theme="dark"] .pagination-number[aria-current="page"] {
+    background: linear-gradient(
+        145deg,
+        #58d58f,
+        #35b970
+    ) !important;
+    border-color: #69d99d !important;
+
+    color: #07160e !important;
+
+    box-shadow:
+        0 0 0 4px rgb(67 199 127 / 18%),
+        0 0 24px rgb(67 199 127 / 24%),
+        0 9px 24px rgb(0 0 0 / 34%) !important;
+}
+
+html[data-theme="dark"] .pagination-number.is-active::after,
+html[data-theme="dark"] .pagination-number[aria-current="page"]::after {
+    background: #69d99d;
+    box-shadow: 0 0 12px rgb(105 217 157 / 70%);
+}
+
+html[data-theme="dark"] .pagination-number.is-active:hover,
+html[data-theme="dark"] .pagination-number[aria-current="page"]:hover {
+    color: #07160e !important;
+
+    box-shadow:
+        0 0 0 5px rgb(67 199 127 / 20%),
+        0 0 30px rgb(67 199 127 / 28%),
+        0 11px 28px rgb(0 0 0 / 38%) !important;
+}
+
+html[data-theme="dark"] .pagination-button.is-disabled {
+    background: #202426;
+    border-color: var(--color-border);
+    color: #646c68;
+    opacity: 0.48;
+}
+
+@media (max-width: 760px) {
+    .pagination {
+        margin-top: 12px;
+        padding: 14px 8px 4px;
+
+        align-items: stretch;
+        flex-direction: column;
+        gap: 12px;
+
+        background: transparent;
+        border: 0;
+    }
+
+    .pagination-info {
+        align-self: center;
+    }
+
+    .pagination-buttons {
+        justify-content: center;
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+
+    .pagination-number {
+        display: none;
+    }
+
+    .pagination-number.is-active,
+    .pagination-number[aria-current="page"] {
+        display: inline-flex;
+    }
+
+    .pagination-button {
+        min-width: 100px;
+        min-height: 44px;
+    }
+
+    html[data-theme="dark"] .pagination {
+        background: transparent;
+    }
+}
+/* =========================================================
+   Pagination — subtle active page
+   ========================================================= */
+
+.pagination-number.is-active {
+    background: transparent !important;
+    color: var(--color-accent-hover) !important;
+
+    border: 2px solid var(--color-accent) !important;
+
+    box-shadow:
+        0 0 0 3px rgb(22 134 75 / 8%) !important;
+
+    transform: none !important;
+}
+
+/* Убираем светящуюся точку снизу */
+.pagination-number.is-active::before,
+.pagination-number.is-active::after {
+    display: none !important;
+    content: none !important;
+}
+
+
+/* Dark Mode */
+
+html[data-theme="dark"] .pagination-number.is-active {
+    background: transparent !important;
+    color: #69d99d !important;
+
+    border-color: rgb(67 199 127 / 72%) !important;
+
+    box-shadow:
+        0 0 0 3px rgb(67 199 127 / 9%) !important;
+}

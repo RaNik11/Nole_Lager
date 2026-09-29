@@ -31,9 +31,10 @@ BEREICHE = {
     "innen": {
         "titel": "Lager",
         "modell_wert": Artikel.Bereich.INNEN,
-        "mengen_spalte": 3,
+        "mengen_spalte": 4,
         "spalten": (
             "Bezeichnung",
+            "Bereich",
             "Einheit",
             "Menge",
             "Kategorie",
@@ -61,6 +62,37 @@ BEREICHE = {
         ),
     },
 }
+
+
+LAGER_MODELL_BEREICHE = (
+    Artikel.Bereich.INNEN,
+    Artikel.Bereich.AUSSEN,
+)
+
+
+LAGERBEREICH_AUSWAHL = (
+    (Artikel.Bereich.INNEN, "Innen"),
+    (Artikel.Bereich.AUSSEN, "Außen"),
+)
+
+
+def get_modell_bereiche(bereich):
+    if bereich == "innen":
+        return LAGER_MODELL_BEREICHE
+
+    return (
+        BEREICHE[bereich]["modell_wert"],
+    )
+
+
+def get_lagerbereich_label(artikel):
+    if artikel.bereich == Artikel.Bereich.INNEN:
+        return "Innen"
+
+    if artikel.bereich == Artikel.Bereich.AUSSEN:
+        return "Außen"
+
+    return artikel.get_bereich_display()
 
 
 BESTAND_KATEGORIEN = (
@@ -193,6 +225,7 @@ def build_zeile(
     else:
         werte = (
             artikel.bezeichnung,
+            get_lagerbereich_label(artikel),
             get_einheit(artikel),
             format_menge(artikel),
             artikel.get_art_display(),
@@ -217,40 +250,28 @@ def get_bereich_key(artikel):
     return "innen"
 
 
-def get_filterwerte(
-    request,
-    bereich,
-):
-    suche = request.GET.get(
-        "q",
+def get_filterwerte(request, bereich):
+    suche = request.GET.get("q", "").strip()
+    lagerort = request.GET.get("lagerort", "").strip()
+    lagerbereich = request.GET.get(
+        "lagerbereich",
         "",
     ).strip()
-
-    lagerort = request.GET.get(
-        "lagerort",
-        "",
-    ).strip()
-
-    typ = request.GET.get(
-        "typ",
-        "",
-    ).strip()
-
-    art = request.GET.get(
-        "art",
-        "",
-    ).strip()
+    bezug = request.GET.get("bezug", "").strip()
+    art = request.GET.get("art", "").strip()
 
     if bereich != "werkzeuge":
-        typ = ""
+        bezug = ""
 
     if bereich != "innen":
+        lagerbereich = ""
         art = ""
 
     return (
         suche,
         lagerort,
-        typ,
+        lagerbereich,
+        bezug,
         art,
     )
 
@@ -264,14 +285,11 @@ def get_gefilterte_artikel(
             "Bereich nicht gefunden"
         )
 
-    bereich_daten = BEREICHE[
-        bereich
-    ]
-
     (
         suche,
         lagerort,
-        typ,
+        lagerbereich,
+        bezug,
         art,
     ) = get_filterwerte(
         request,
@@ -293,13 +311,22 @@ def get_gefilterte_artikel(
                 "Kategorie nicht gefunden"
             )
 
+        if (
+            lagerbereich
+            and lagerbereich
+            not in LAGER_MODELL_BEREICHE
+        ):
+            raise Http404(
+                "Lagerbereich nicht gefunden"
+            )
+
     artikel_liste = (
         Artikel.objects
         .filter(
-            bereich=(
-                bereich_daten[
-                    "modell_wert"
-                ]
+            bereich__in=(
+                get_modell_bereiche(
+                    bereich
+                )
             )
         )
         .select_related(
@@ -343,11 +370,21 @@ def get_gefilterte_artikel(
 
     if (
         bereich == "werkzeuge"
-        and typ
+        and bezug
     ):
         artikel_liste = (
             artikel_liste.filter(
-                typ=typ
+                bezug=bezug
+            )
+        )
+
+    if (
+        bereich == "innen"
+        and lagerbereich
+    ):
+        artikel_liste = (
+            artikel_liste.filter(
+                bereich=lagerbereich
             )
         )
 
@@ -714,12 +751,10 @@ def menge_aendern(
     with transaction.atomic():
         eligible = Artikel.objects.filter(
             pk=artikel_id,
-            bereich=(
-                BEREICHE[
+            bereich__in=(
+                get_modell_bereiche(
                     bereich
-                ][
-                    "modell_wert"
-                ]
+                )
             ),
             menge__isnull=False,
         )
@@ -769,12 +804,10 @@ def menge_aendern(
                 "lagerort"
             ),
             pk=artikel_id,
-            bereich=(
-                BEREICHE[
+            bereich__in=(
+                get_modell_bereiche(
                     bereich
-                ][
-                    "modell_wert"
-                ]
+                )
             ),
         )
 
@@ -980,12 +1013,10 @@ def bewegung_erfassen(
                 "lagerort"
             ),
             pk=artikel_id,
-            bereich=(
-                BEREICHE[
+            bereich__in=(
+                get_modell_bereiche(
                     bereich
-                ][
-                    "modell_wert"
-                ]
+                )
             ),
         )
 
@@ -1269,7 +1300,8 @@ def home(
     (
         suche,
         lagerort,
-        typ,
+        lagerbereich,
+        bezug,
         art,
     ) = get_filterwerte(
         request,
@@ -1279,10 +1311,10 @@ def home(
     basis_queryset = (
         Artikel.objects
         .filter(
-            bereich=(
-                bereich_daten[
-                    "modell_wert"
-                ]
+            bereich__in=(
+                get_modell_bereiche(
+                    bereich
+                )
             )
         )
         .select_related(
@@ -1305,23 +1337,29 @@ def home(
         .distinct()
     )
 
-    typen = ()
+    bezuege = ()
 
     if bereich == "werkzeuge":
-        typen = (
+        bezuege = (
             basis_queryset
             .exclude(
-                typ=""
+                bezug=""
             )
             .order_by(
-                "typ"
+                "bezug"
             )
             .values_list(
-                "typ",
+                "bezug",
                 flat=True,
             )
             .distinct()
         )
+
+    lagerbereiche = (
+        LAGERBEREICH_AUSWAHL
+        if bereich == "innen"
+        else ()
+    )
 
     kategorien = (
         BESTAND_KATEGORIEN
@@ -1385,13 +1423,17 @@ def home(
             "bereich": bereich_daten,
             "zeilen": zeilen,
             "lagerorte": lagerorte,
-            "typen": typen,
+            "lagerbereiche": lagerbereiche,
+            "bezuege": bezuege,
             "kategorien": kategorien,
             "suche": suche,
             "gewaehlter_lagerort": (
                 lagerort
             ),
-            "gewaehlter_typ": typ,
+            "gewaehlter_lagerbereich": (
+                lagerbereich
+            ),
+            "gewaehlter_bezug": bezug,
             "gewaehlte_art": art,
             "anzahl": paginator.count,
             "page_obj": page_obj,
@@ -1404,7 +1446,8 @@ def home(
             "filter_aktiv": bool(
                 suche
                 or lagerort
-                or typ
+                or lagerbereich
+                or bezug
                 or art
             ),
             "aktive_projekte": (
@@ -1976,7 +2019,11 @@ def aktivitaeten(request):
     sichtbare_bereiche = (
         (
             Artikel.Bereich.INNEN,
-            "Lager",
+            "Lager · Innen",
+        ),
+        (
+            Artikel.Bereich.AUSSEN,
+            "Lager · Außen",
         ),
         (
             Artikel.Bereich.WERKZEUGE,

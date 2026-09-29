@@ -1,5 +1,6 @@
+from django import forms
 from django.contrib import admin
-from django.db import models, transaction
+from django.db import transaction
 
 from .models import (
     Aktivitaet,
@@ -8,6 +9,49 @@ from .models import (
     Lagerort,
     Projekt,
 )
+
+
+class ArtikelAdminForm(forms.ModelForm):
+    class Meta:
+        model = Artikel
+        fields = "__all__"
+
+    def __init__(
+        self,
+        *args,
+        **kwargs,
+    ):
+        super().__init__(
+            *args,
+            **kwargs,
+        )
+
+        bereich_field = self.fields.get(
+            "bereich"
+        )
+
+        if bereich_field is not None:
+            bereich_field.required = True
+
+            if (
+                not self.instance.pk
+                and not self.initial.get("bereich")
+            ):
+                self.initial["bereich"] = (
+                    Artikel.Bereich.INNEN
+                )
+
+    def clean_bereich(self):
+        bereich = self.cleaned_data.get(
+            "bereich"
+        )
+
+        if not bereich:
+            raise forms.ValidationError(
+                "Bitte einen Bereich auswählen."
+            )
+
+        return bereich
 
 
 @admin.register(Lagerort)
@@ -23,13 +67,20 @@ class LagerortAdmin(admin.ModelAdmin):
         "beschreibung",
     )
 
-    ordering = ("name",)
+    ordering = (
+        "name",
+    )
+
+    list_per_page = 50
 
 
 @admin.register(Artikel)
 class ArtikelAdmin(admin.ModelAdmin):
+    form = ArtikelAdminForm
+
     list_display = (
         "bezeichnung",
+        "bereich",
         "art",
         "bezug",
         "typ",
@@ -41,6 +92,7 @@ class ArtikelAdmin(admin.ModelAdmin):
     )
 
     list_filter = (
+        "bereich",
         "art",
         "bestandsstatus",
         "zustand",
@@ -68,9 +120,14 @@ class ArtikelAdmin(admin.ModelAdmin):
             {
                 "fields": (
                     "bezeichnung",
-                    "art",
-                    "bezug",
-                    "typ",
+                    (
+                        "bereich",
+                        "art",
+                    ),
+                    (
+                        "bezug",
+                        "typ",
+                    ),
                 ),
             },
         ),
@@ -80,10 +137,14 @@ class ArtikelAdmin(admin.ModelAdmin):
                 "fields": (
                     "lagerort",
                     "lagerplatz",
-                    "menge",
-                    "einheit",
-                    "bestandsstatus",
-                    "zustand",
+                    (
+                        "menge",
+                        "einheit",
+                    ),
+                    (
+                        "bestandsstatus",
+                        "zustand",
+                    ),
                 ),
             },
         ),
@@ -122,7 +183,41 @@ class ArtikelAdmin(admin.ModelAdmin):
 
     list_per_page = 50
 
-    date_hierarchy = "aktualisiert_am"
+    date_hierarchy = (
+        "aktualisiert_am"
+    )
+
+    empty_value_display = "—"
+
+    def get_changeform_initial_data(
+        self,
+        request,
+    ):
+        initial = super().get_changeform_initial_data(
+            request
+        )
+
+        initial.setdefault(
+            "bereich",
+            Artikel.Bereich.INNEN,
+        )
+
+        initial.setdefault(
+            "art",
+            Artikel.ArtikelArt.MATERIAL,
+        )
+
+        initial.setdefault(
+            "einheit",
+            Artikel.Einheit.STUECK,
+        )
+
+        initial.setdefault(
+            "bestandsstatus",
+            Artikel.Bestandsstatus.VORHANDEN,
+        )
+
+        return initial
 
     def save_model(
         self,
@@ -131,20 +226,28 @@ class ArtikelAdmin(admin.ModelAdmin):
         form,
         change,
     ):
-        with transaction.atomic():
-            old = None
+        old_menge = None
 
-            if change:
-                Artikel.objects.filter(
-                    pk=obj.pk
-                ).update(
-                    menge=models.F("menge")
+        if change and obj.pk:
+            old_menge = (
+                Artikel.objects
+                .filter(pk=obj.pk)
+                .values_list(
+                    "menge",
+                    flat=True,
                 )
+                .first()
+            )
 
-                old = Artikel.objects.get(
-                    pk=obj.pk
-                ).menge
+        # Zusätzliche Sicherheit:
+        # Ein Artikel aus dem Admin darf
+        # niemals ohne Bereich gespeichert werden.
+        if not obj.bereich:
+            obj.bereich = (
+                Artikel.Bereich.INNEN
+            )
 
+        with transaction.atomic():
             super().save_model(
                 request,
                 obj,
@@ -152,17 +255,27 @@ class ArtikelAdmin(admin.ModelAdmin):
                 change,
             )
 
-            if old != obj.menge:
+            if old_menge != obj.menge:
                 Aktivitaet.objects.create(
                     benutzer=request.user,
-                    benutzername=request.user.get_username(),
-                    aktion=Aktivitaet.Aktion.MENGE,
+                    benutzername=(
+                        request.user.get_username()
+                    ),
+                    aktion=(
+                        Aktivitaet.Aktion.MENGE
+                    ),
                     artikel=obj,
-                    bezeichnung=obj.bezeichnung,
+                    bezeichnung=(
+                        obj.bezeichnung
+                    ),
                     bereich=obj.bereich,
-                    lagerort=obj.lagerort.name,
-                    einheit=obj.get_einheit_display(),
-                    vorher=old,
+                    lagerort=(
+                        obj.lagerort.name
+                    ),
+                    einheit=(
+                        obj.get_einheit_display()
+                    ),
+                    vorher=old_menge,
                     nachher=obj.menge,
                 )
 
@@ -205,7 +318,9 @@ class ProjektAdmin(admin.ModelAdmin):
 
     list_per_page = 50
 
-    date_hierarchy = "aktualisiert_am"
+    date_hierarchy = (
+        "aktualisiert_am"
+    )
 
     def save_model(
         self,
@@ -214,7 +329,9 @@ class ProjektAdmin(admin.ModelAdmin):
         form,
         change,
     ):
-        obj.zuletzt_geaendert_von = request.user
+        obj.zuletzt_geaendert_von = (
+            request.user
+        )
 
         super().save_model(
             request,
@@ -279,7 +396,9 @@ class LagerbewegungAdmin(admin.ModelAdmin):
         "-pk",
     )
 
-    date_hierarchy = "erstellt_am"
+    date_hierarchy = (
+        "erstellt_am"
+    )
 
     list_per_page = 50
 
@@ -311,6 +430,7 @@ class AktivitaetAdmin(admin.ModelAdmin):
         "benutzername",
         "aktion",
         "bezeichnung",
+        "bereich",
         "vorher",
         "nachher",
     )
@@ -327,8 +447,16 @@ class AktivitaetAdmin(admin.ModelAdmin):
 
     readonly_fields = tuple(
         field.name
-        for field in Aktivitaet._meta.fields
+        for field
+        in Aktivitaet._meta.fields
     )
+
+    ordering = (
+        "-erstellt_am",
+        "-pk",
+    )
+
+    list_per_page = 50
 
     def has_view_permission(
         self,

@@ -57,6 +57,17 @@
             transform: scale(0.985);
         }
 
+        @media (min-width: 1051px) {
+            .inventory-filter.has-lagerbereich {
+                grid-template-columns:
+                    minmax(300px, 2fr)
+                    minmax(160px, 0.9fr)
+                    minmax(150px, 0.8fr)
+                    minmax(180px, 1fr)
+                    auto;
+            }
+        }
+
         .quantity-control.has-more {
             grid-template-columns: 34px minmax(82px, auto) 34px 34px;
         }
@@ -433,7 +444,7 @@
 
     <form
         method="get"
-        class="inventory-filter"
+        class="inventory-filter{% if aktiver_bereich == 'innen' %} has-lagerbereich{% endif %}"
         autocomplete="off"
     >
         <div class="filter-field filter-search">
@@ -471,6 +482,28 @@
 
         {% if aktiver_bereich == "innen" %}
             <div class="filter-field">
+                <label for="lagerbereich">Bereich</label>
+
+                <select
+                    id="lagerbereich"
+                    name="lagerbereich"
+                >
+                    <option value="">Alle Bereiche</option>
+
+                    {% for wert, label in lagerbereiche %}
+                        <option
+                            value="{{ wert }}"
+                            {% if wert == gewaehlter_lagerbereich %}
+                                selected
+                            {% endif %}
+                        >
+                            {{ label }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="filter-field">
                 <label for="art">Kategorie</label>
 
                 <select id="art" name="art">
@@ -492,15 +525,15 @@
 
         {% if aktiver_bereich == "werkzeuge" %}
             <div class="filter-field">
-                <label for="typ">Typ</label>
+                <label for="bezug">Bezug</label>
 
-                <select id="typ" name="typ">
-                    <option value="">Alle Typen</option>
+                <select id="bezug" name="bezug">
+                    <option value="">Alle Bezüge</option>
 
-                    {% for eintrag in typen %}
+                    {% for eintrag in bezuege %}
                         <option
                             value="{{ eintrag }}"
-                            {% if eintrag == gewaehlter_typ %}
+                            {% if eintrag == gewaehlter_bezug %}
                                 selected
                             {% endif %}
                         >
@@ -731,7 +764,8 @@
 
                                 <span class="inventory-card-meta">
                                     {% if aktiver_bereich == "innen" or aktiver_bereich == "fehlende" %}
-                                        {{ zeile.werte.4|default_if_none:"—" }}
+                                        {{ zeile.werte.1|default_if_none:"—" }}
+                                        · {{ zeile.werte.5|default_if_none:"—" }}
                                     {% else %}
                                         {{ zeile.werte.2|default_if_none:"—" }}
                                     {% endif %}
@@ -777,7 +811,7 @@
 
                                     <span class="quantity-value" aria-live="polite">
                                         {% if aktiver_bereich == "innen" or aktiver_bereich == "fehlende" %}
-                                            {{ zeile.werte.2 }}
+                                            {{ zeile.werte.3 }}
                                         {% else %}
                                             {{ zeile.werte.4 }}
                                         {% endif %}
@@ -826,7 +860,7 @@
                                 {% else %}
                                     <span class="quantity-value is-unclear">
                                         {% if aktiver_bereich == "innen" or aktiver_bereich == "fehlende" %}
-                                            {{ zeile.werte.2 }}
+                                            {{ zeile.werte.3 }}
                                         {% else %}
                                             {{ zeile.werte.4 }}
                                         {% endif %}
@@ -841,11 +875,12 @@
 
                         <dl class="inventory-card-data">
                             {% if aktiver_bereich == "innen" or aktiver_bereich == "fehlende" %}
-                                <div><dt>Einheit</dt><dd>{{ zeile.werte.1 }}</dd></div>
-                                <div><dt>Vorräte/Maschinen</dt><dd>{{ zeile.werte.3 }}</dd></div>
-                                <div><dt>Lagerort</dt><dd>{{ zeile.werte.4 }}</dd></div>
-                                <div><dt>Bezug</dt><dd>{{ zeile.werte.5 }}</dd></div>
-                                <div><dt>Inventarnummer StB</dt><dd>{{ zeile.werte.6 }}</dd></div>
+                                <div><dt>Bereich</dt><dd>{{ zeile.werte.1 }}</dd></div>
+                                <div><dt>Einheit</dt><dd>{{ zeile.werte.2 }}</dd></div>
+                                <div><dt>Vorräte/Maschinen</dt><dd>{{ zeile.werte.4 }}</dd></div>
+                                <div><dt>Lagerort</dt><dd>{{ zeile.werte.5 }}</dd></div>
+                                <div><dt>Bezug</dt><dd>{{ zeile.werte.6 }}</dd></div>
+                                <div><dt>Inventarnummer StB</dt><dd>{{ zeile.werte.7 }}</dd></div>
                             {% elif aktiver_bereich == "werkzeuge" %}
                                 <div><dt>Bezug</dt><dd>{{ zeile.werte.1 }}</dd></div>
                                 <div><dt>Lagerort</dt><dd>{{ zeile.werte.2 }}</dd></div>
