@@ -1,70 +1,34 @@
-from django import forms
 from django.contrib import admin
 from django.db import transaction
 
 from .models import (
     Aktivitaet,
     Artikel,
+    Geraet,
     Lagerbewegung,
     Lagerort,
     Projekt,
 )
 
 
-class ArtikelAdminForm(forms.ModelForm):
-    class Meta:
-        model = Artikel
-        fields = "__all__"
-
-    def __init__(
-        self,
-        *args,
-        **kwargs,
-    ):
-        super().__init__(
-            *args,
-            **kwargs,
-        )
-
-        bereich_field = self.fields.get(
-            "bereich"
-        )
-
-        if bereich_field is not None:
-            bereich_field.required = True
-
-            if (
-                not self.instance.pk
-                and not self.initial.get("bereich")
-            ):
-                self.initial["bereich"] = (
-                    Artikel.Bereich.INNEN
-                )
-
-    def clean_bereich(self):
-        bereich = self.cleaned_data.get(
-            "bereich"
-        )
-
-        if not bereich:
-            raise forms.ValidationError(
-                "Bitte einen Bereich auswählen."
-            )
-
-        return bereich
+# ============================================================
+# LAGERORTE
+# ============================================================
 
 
 @admin.register(Lagerort)
 class LagerortAdmin(admin.ModelAdmin):
     list_display = (
         "name",
-        "beschreibung",
         "erstellt_am",
     )
 
     search_fields = (
         "name",
-        "beschreibung",
+    )
+
+    readonly_fields = (
+        "erstellt_am",
     )
 
     ordering = (
@@ -74,44 +38,35 @@ class LagerortAdmin(admin.ModelAdmin):
     list_per_page = 50
 
 
+# ============================================================
+# ARTIKEL / GÖPPINGEN
+# ============================================================
+
+
 @admin.register(Artikel)
 class ArtikelAdmin(admin.ModelAdmin):
-    form = ArtikelAdminForm
-
     list_display = (
         "bezeichnung",
-        "bereich",
-        "art",
-        "bezug",
-        "typ",
-        "lagerort",
-        "menge",
         "einheit",
-        "zustand",
-        "bestandsstatus",
+        "menge",
+        "gruppe",
+        "lagerort",
+        "bezug",
+        "aktualisiert_am",
     )
 
     list_filter = (
-        "bereich",
-        "art",
-        "bestandsstatus",
-        "zustand",
+        "gruppe",
         "lagerort",
-        "bezug",
-        "typ",
         "einheit",
     )
 
     search_fields = (
         "bezeichnung",
         "bezug",
-        "typ",
+        "gruppe",
         "lagerort__name",
-        "lagerplatz",
-        "inventarnummer",
-        "geraetenummer",
-        "hersteller_lieferant",
-        "notiz",
+        "einheit",
     )
 
     fieldsets = (
@@ -120,14 +75,8 @@ class ArtikelAdmin(admin.ModelAdmin):
             {
                 "fields": (
                     "bezeichnung",
-                    (
-                        "bereich",
-                        "art",
-                    ),
-                    (
-                        "bezug",
-                        "typ",
-                    ),
+                    "gruppe",
+                    "bezug",
                 ),
             },
         ),
@@ -136,33 +85,27 @@ class ArtikelAdmin(admin.ModelAdmin):
             {
                 "fields": (
                     "lagerort",
-                    "lagerplatz",
                     (
                         "menge",
                         "einheit",
                     ),
-                    (
-                        "bestandsstatus",
-                        "zustand",
-                    ),
                 ),
             },
         ),
         (
-            "Identifikation",
+            "Import",
             {
                 "fields": (
-                    "inventarnummer",
-                    "geraetenummer",
-                    "hersteller_lieferant",
+                    "import_quelle",
+                    "import_zeile",
                 ),
             },
         ),
         (
-            "Zusätzliche Informationen",
+            "System",
             {
                 "fields": (
-                    "notiz",
+                    "erstellt_am",
                     "aktualisiert_am",
                 ),
             },
@@ -170,6 +113,7 @@ class ArtikelAdmin(admin.ModelAdmin):
     )
 
     readonly_fields = (
+        "erstellt_am",
         "aktualisiert_am",
     )
 
@@ -183,41 +127,9 @@ class ArtikelAdmin(admin.ModelAdmin):
 
     list_per_page = 50
 
-    date_hierarchy = (
-        "aktualisiert_am"
-    )
+    date_hierarchy = "aktualisiert_am"
 
     empty_value_display = "—"
-
-    def get_changeform_initial_data(
-        self,
-        request,
-    ):
-        initial = super().get_changeform_initial_data(
-            request
-        )
-
-        initial.setdefault(
-            "bereich",
-            Artikel.Bereich.INNEN,
-        )
-
-        initial.setdefault(
-            "art",
-            Artikel.ArtikelArt.MATERIAL,
-        )
-
-        initial.setdefault(
-            "einheit",
-            Artikel.Einheit.STUECK,
-        )
-
-        initial.setdefault(
-            "bestandsstatus",
-            Artikel.Bestandsstatus.VORHANDEN,
-        )
-
-        return initial
 
     def save_model(
         self,
@@ -231,20 +143,14 @@ class ArtikelAdmin(admin.ModelAdmin):
         if change and obj.pk:
             old_menge = (
                 Artikel.objects
-                .filter(pk=obj.pk)
+                .filter(
+                    pk=obj.pk
+                )
                 .values_list(
                     "menge",
                     flat=True,
                 )
                 .first()
-            )
-
-        # Zusätzliche Sicherheit:
-        # Ein Artikel aus dem Admin darf
-        # niemals ohne Bereich gespeichert werden.
-        if not obj.bereich:
-            obj.bereich = (
-                Artikel.Bereich.INNEN
             )
 
         with transaction.atomic():
@@ -256,28 +162,214 @@ class ArtikelAdmin(admin.ModelAdmin):
             )
 
             if old_menge != obj.menge:
+                lagerort = ""
+
+                if obj.lagerort:
+                    lagerort = obj.lagerort.name
+
                 Aktivitaet.objects.create(
                     benutzer=request.user,
                     benutzername=(
-                        request.user.get_username()
+                        request.user
+                        .get_username()
                     ),
                     aktion=(
-                        Aktivitaet.Aktion.MENGE
+                        Aktivitaet
+                        .Aktion
+                        .MENGE
                     ),
                     artikel=obj,
-                    bezeichnung=(
-                        obj.bezeichnung
-                    ),
-                    bereich=obj.bereich,
-                    lagerort=(
-                        obj.lagerort.name
-                    ),
-                    einheit=(
-                        obj.get_einheit_display()
-                    ),
+                    geraet=None,
+                    bezeichnung=obj.bezeichnung,
+                    lagerort=lagerort,
+                    einheit=obj.einheit,
                     vorher=old_menge,
                     nachher=obj.menge,
                 )
+
+
+# ============================================================
+# GERÄTE
+# ============================================================
+
+
+@admin.register(Geraet)
+class GeraetAdmin(admin.ModelAdmin):
+    list_display = (
+        "bezeichnung",
+        "typ",
+        "menge",
+        "lagerort",
+        "inventarnummer",
+        "seriennummer",
+        "hersteller_lieferant",
+        "zustand",
+        "division",
+        "jahr",
+        "aktualisiert_am",
+    )
+
+    list_filter = (
+        "zustand",
+        "lagerort",
+        "division",
+        "jahr",
+        "hersteller_lieferant",
+    )
+
+    search_fields = (
+        "bezeichnung",
+        "bezug",
+        "typ",
+        "lagerort__name",
+        "inventarnummer",
+        "seriennummer",
+        "hersteller_lieferant",
+        "division",
+    )
+
+    fieldsets = (
+        (
+            "Gerät",
+            {
+                "fields": (
+                    "bezeichnung",
+                    "typ",
+                    "bezug",
+                ),
+            },
+        ),
+        (
+            "Bestand und Lagerort",
+            {
+                "fields": (
+                    "lagerort",
+                    "menge",
+                    "zustand",
+                ),
+            },
+        ),
+        (
+            "Identifikation",
+            {
+                "fields": (
+                    "inventarnummer",
+                    "seriennummer",
+                    "hersteller_lieferant",
+                ),
+            },
+        ),
+        (
+            "Kaufmännische Daten",
+            {
+                "fields": (
+                    "ek",
+                    "summe",
+                    "division",
+                    "jahr",
+                ),
+            },
+        ),
+        (
+            "Import",
+            {
+                "fields": (
+                    "import_quelle",
+                    "import_zeile",
+                ),
+            },
+        ),
+        (
+            "System",
+            {
+                "fields": (
+                    "erstellt_am",
+                    "aktualisiert_am",
+                ),
+            },
+        ),
+    )
+
+    readonly_fields = (
+        "erstellt_am",
+        "aktualisiert_am",
+    )
+
+    ordering = (
+        "bezeichnung",
+        "inventarnummer",
+    )
+
+    list_select_related = (
+        "lagerort",
+    )
+
+    list_per_page = 50
+
+    date_hierarchy = "aktualisiert_am"
+
+    empty_value_display = "—"
+
+    def save_model(
+        self,
+        request,
+        obj,
+        form,
+        change,
+    ):
+        old_menge = None
+
+        if change and obj.pk:
+            old_menge = (
+                Geraet.objects
+                .filter(
+                    pk=obj.pk
+                )
+                .values_list(
+                    "menge",
+                    flat=True,
+                )
+                .first()
+            )
+
+        with transaction.atomic():
+            super().save_model(
+                request,
+                obj,
+                form,
+                change,
+            )
+
+            if old_menge != obj.menge:
+                lagerort = ""
+
+                if obj.lagerort:
+                    lagerort = obj.lagerort.name
+
+                Aktivitaet.objects.create(
+                    benutzer=request.user,
+                    benutzername=(
+                        request.user
+                        .get_username()
+                    ),
+                    aktion=(
+                        Aktivitaet
+                        .Aktion
+                        .MENGE
+                    ),
+                    artikel=None,
+                    geraet=obj,
+                    bezeichnung=obj.bezeichnung,
+                    lagerort=lagerort,
+                    einheit="",
+                    vorher=old_menge,
+                    nachher=obj.menge,
+                )
+
+
+# ============================================================
+# PROJEKTE
+# ============================================================
 
 
 @admin.register(Projekt)
@@ -318,9 +410,7 @@ class ProjektAdmin(admin.ModelAdmin):
 
     list_per_page = 50
 
-    date_hierarchy = (
-        "aktualisiert_am"
-    )
+    date_hierarchy = "aktualisiert_am"
 
     def save_model(
         self,
@@ -339,6 +429,11 @@ class ProjektAdmin(admin.ModelAdmin):
             form,
             change,
         )
+
+
+# ============================================================
+# LAGERBEWEGUNGEN
+# ============================================================
 
 
 @admin.register(Lagerbewegung)
@@ -364,7 +459,9 @@ class LagerbewegungAdmin(admin.ModelAdmin):
 
     search_fields = (
         "artikel__bezeichnung",
-        "artikel__inventarnummer",
+        "artikel__bezug",
+        "artikel__gruppe",
+        "artikel__lagerort__name",
         "projekt__name",
         "projekt__nummer",
         "benutzername",
@@ -396,9 +493,7 @@ class LagerbewegungAdmin(admin.ModelAdmin):
         "-pk",
     )
 
-    date_hierarchy = (
-        "erstellt_am"
-    )
+    date_hierarchy = "erstellt_am"
 
     list_per_page = 50
 
@@ -423,6 +518,11 @@ class LagerbewegungAdmin(admin.ModelAdmin):
         return False
 
 
+# ============================================================
+# AKTIVITÄTEN
+# ============================================================
+
+
 @admin.register(Aktivitaet)
 class AktivitaetAdmin(admin.ModelAdmin):
     list_display = (
@@ -430,19 +530,21 @@ class AktivitaetAdmin(admin.ModelAdmin):
         "benutzername",
         "aktion",
         "bezeichnung",
-        "bereich",
+        "quelle",
+        "lagerort",
         "vorher",
         "nachher",
     )
 
     list_filter = (
         "aktion",
-        "bereich",
+        "erstellt_am",
     )
 
     search_fields = (
         "bezeichnung",
         "benutzername",
+        "lagerort",
     )
 
     readonly_fields = tuple(
@@ -456,7 +558,30 @@ class AktivitaetAdmin(admin.ModelAdmin):
         "-pk",
     )
 
+    list_select_related = (
+        "benutzer",
+        "artikel",
+        "geraet",
+    )
+
     list_per_page = 50
+
+    date_hierarchy = "erstellt_am"
+
+    @admin.display(
+        description="Bereich",
+    )
+    def quelle(
+        self,
+        obj,
+    ):
+        if obj.geraet_id:
+            return "Geräte"
+
+        if obj.artikel_id:
+            return "Göppingen"
+
+        return "—"
 
     def has_view_permission(
         self,

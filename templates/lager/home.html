@@ -6,471 +6,121 @@
 {% endblock %}
 
 {% block content %}
-    <style>
-        .artikel-detail-link {
-            color: inherit;
-            text-decoration: none;
-            font-weight: 600;
-            border-radius: 7px;
-            transition:
-                color 150ms ease,
-                background-color 150ms ease;
-        }
-
-        .artikel-detail-link:hover {
-            color: #168451;
-            text-decoration: underline;
-            text-underline-offset: 3px;
-        }
-
-        .excel-export-button {
-            min-height: 42px;
-            padding: 0 16px;
-
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            gap: 8px;
-
-            border: 1px solid rgba(21, 52, 71, 0.10);
-            border-radius: 12px;
-
-            background: rgba(32, 168, 102, 0.10);
-            color: #147647;
-
-            font-size: 13px;
-            font-weight: 700;
-            text-decoration: none;
-
-            transition:
-                background-color 150ms ease,
-                border-color 150ms ease,
-                transform 150ms ease;
-        }
-
-        .excel-export-button:hover {
-            background: rgba(32, 168, 102, 0.17);
-            border-color: rgba(32, 168, 102, 0.24);
-        }
-
-        .excel-export-button:active {
-            transform: scale(0.985);
-        }
-
-        @media (min-width: 1051px) {
-            .inventory-filter.has-lagerbereich {
-                grid-template-columns:
-                    minmax(300px, 2fr)
-                    minmax(160px, 0.9fr)
-                    minmax(150px, 0.8fr)
-                    minmax(180px, 1fr)
-                    auto;
-            }
-        }
-
-        .quantity-control.has-more {
-            grid-template-columns: 34px minmax(82px, auto) 34px 34px;
-        }
-
-        .bestand-table th.quantity-column,
-        .bestand-table td.quantity-column {
-            min-width: 230px !important;
-        }
-
-        .bestand-table td.quantity-column .quantity-control.has-more {
-            grid-template-columns: 34px minmax(82px, 1fr) 34px 34px;
-        }
-
-        .quantity-more {
-            font-size: 12px !important;
-            font-weight: 800;
-            letter-spacing: 1px;
-            background: #eef2f0;
-            color: #334047;
-        }
-
-        .quantity-more::before,
-        .quantity-more::after {
-            content: none !important;
-            display: none !important;
-        }
-
-        .quantity-more:hover {
-            background: #e4ece8;
-            color: #147647;
-        }
-
-        .movement-modal[hidden] {
-            display: none;
-        }
-
-        .movement-modal {
-            position: fixed;
-            inset: 0;
-            z-index: 1000;
 
-            display: flex;
-            align-items: center;
-            justify-content: center;
-
-            padding: 24px;
-        }
-
-        .movement-modal-backdrop {
-            position: absolute;
-            inset: 0;
-
-            background: rgba(15, 23, 42, 0.46);
-
-            backdrop-filter: blur(6px);
-            -webkit-backdrop-filter: blur(6px);
-        }
-
-        .movement-dialog {
-            width: min(100%, 540px);
-            max-height: calc(100vh - 48px);
-
-            position: relative;
-            z-index: 1;
-
-            overflow-y: auto;
-
-            background: #ffffff;
-            border: 1px solid rgba(21, 52, 71, 0.10);
-            border-radius: 22px;
-
-            box-shadow:
-                0 24px 70px rgba(15, 23, 42, 0.20),
-                0 4px 18px rgba(15, 23, 42, 0.08);
-        }
-
-        .movement-header {
-            padding: 22px 24px 18px;
-
-            display: flex;
-            align-items: flex-start;
-            justify-content: space-between;
-            gap: 18px;
-
-            border-bottom: 1px solid rgba(21, 52, 71, 0.09);
-        }
-
-        .movement-header .eyebrow {
-            margin-bottom: 6px;
-        }
-
-        .movement-header h2 {
-            margin: 0;
-
-            color: #17242a;
-
-            font-size: 24px;
-            line-height: 1.2;
-            letter-spacing: -0.4px;
-        }
-
-        .movement-article {
-            margin: 7px 0 0;
-
-            color: #687279;
-
-            font-size: 13px;
-            line-height: 1.4;
-        }
-
-        .movement-close {
-            width: 38px;
-            height: 38px;
-            padding: 0;
-
-            flex: 0 0 38px;
-
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-
-            background: #f2f2f4;
-            border: 1px solid rgba(21, 52, 71, 0.08);
-            border-radius: 50%;
-
-            color: #4a555b;
-
-            font-size: 23px;
-            line-height: 1;
-        }
-
-        .movement-close:hover {
-            background: #e9edeb;
-            color: #17242a;
-        }
-
-        .movement-form {
-            padding: 22px 24px 24px;
-        }
-
-        .movement-current {
-            margin-bottom: 18px;
-            padding: 14px 16px;
-
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 20px;
-
-            background: #f4f7f5;
-            border: 1px solid rgba(21, 52, 71, 0.07);
-            border-radius: 13px;
-        }
-
-        .movement-current span {
-            color: #687279;
-
-            font-size: 12px;
-            font-weight: 650;
-        }
-
-        .movement-current strong {
-            color: #147647;
-
-            font-size: 17px;
-        }
-
-        .movement-field {
-            margin-top: 16px;
-        }
-
-        .movement-field label {
-            display: flex;
-            align-items: center;
-            gap: 6px;
-
-            margin: 0 0 7px 2px;
-
-            color: #4b555b;
-
-            font-size: 12px;
-            font-weight: 700;
-        }
-
-        .movement-field label span {
-            color: #8a9296;
-            font-weight: 500;
-        }
-
-        .movement-field input,
-        .movement-field select,
-        .movement-field textarea {
-            width: 100%;
-            min-height: 46px;
-            padding: 11px 14px;
-
-            background: #f3f4f5;
-            border: 1px solid transparent;
-            border-radius: 11px;
-
-            color: #17242a;
-
-            font: inherit;
-            font-size: 14px;
-
-            outline: none;
-        }
-
-        .movement-field textarea {
-            min-height: 92px;
-            resize: vertical;
-        }
-
-        .movement-field input:focus,
-        .movement-field select:focus,
-        .movement-field textarea:focus {
-            background: #ffffff;
-            border-color: #16864b;
-
-            box-shadow: 0 0 0 4px rgba(22, 134, 75, 0.12);
-        }
-
-        .movement-quantity-input {
-            display: grid;
-            grid-template-columns: minmax(0, 1fr) auto;
-            align-items: center;
-            gap: 9px;
-        }
-
-        .movement-quantity-input span {
-            min-width: 74px;
-            padding: 0 12px;
-
-            color: #5c666b;
-
-            font-size: 13px;
-            font-weight: 650;
-            text-align: center;
-        }
-
-        .movement-hint {
-            display: block;
-            margin: 7px 2px 0;
-
-            color: #81898d;
-
-            font-size: 11px;
-            line-height: 1.4;
-        }
-
-        .movement-error {
-            margin-top: 18px;
-            padding: 11px 13px;
-
-            background: #feeceb;
-            border: 1px solid rgba(201, 52, 47, 0.16);
-            border-radius: 10px;
-
-            color: #a52d29;
-
-            font-size: 13px;
-            font-weight: 600;
-        }
-
-        .movement-actions {
-            margin-top: 22px;
-
-            display: flex;
-            justify-content: flex-end;
-            gap: 9px;
-        }
-
-        .movement-cancel,
-        .movement-submit {
-            min-height: 44px;
-            padding: 0 18px;
-
-            border-radius: 980px;
-
-            font-size: 14px;
-            font-weight: 700;
-        }
-
-        .movement-cancel {
-            background: #f2f2f4;
-            border: 1px solid rgba(21, 52, 71, 0.08);
-
-            color: #4a555b;
-        }
-
-        .movement-submit {
-            background: #20a866;
-            border: 1px solid #20a866;
-
-            color: #ffffff;
-        }
-
-        .movement-submit:hover {
-            background: #168451;
-            border-color: #168451;
-        }
-
-        .movement-submit:disabled {
-            cursor: wait;
-            opacity: 0.65;
-        }
-
-        body.movement-modal-open {
-            overflow: hidden;
-        }
-
-        @media (max-width: 760px) {
-            .quantity-control-mobile.has-more {
-                grid-template-columns: 46px minmax(70px, auto) 46px 46px;
-            }
-
-            .quantity-control-mobile .quantity-more {
-                width: 46px;
-                height: 46px;
-            }
-
-            .movement-modal {
-                padding: 12px;
-                align-items: flex-end;
-            }
-
-            .movement-dialog {
-                width: 100%;
-                max-height: calc(100vh - 24px);
-
-                border-radius: 22px 22px 16px 16px;
-            }
-
-            .movement-header,
-            .movement-form {
-                padding-right: 18px;
-                padding-left: 18px;
-            }
-
-            .movement-actions {
-                display: grid;
-                grid-template-columns: 1fr 1fr;
-            }
-
-            .movement-cancel,
-            .movement-submit {
-                width: 100%;
-                min-height: 48px;
-            }
-        }
-    </style>
-
-    <section class="page-heading">
-        <p class="eyebrow">NOLE SERVICE GMBH</p>
-        <h1>Lagerübersicht</h1>
-    </section>
-
-    <nav
-        class="bestand-navigation"
-        aria-label="Bestandsbereiche"
-    >
-        {% for key, eintrag in bereiche.items %}
-            <a
-                href="{% url 'lager:bereich' key %}"
-                class="bestand-tab{% if key == aktiver_bereich %} is-active{% endif %}"
-                {% if key == aktiver_bereich %}
-                    aria-current="page"
-                {% endif %}
-            >
-                {{ eintrag.titel }}
-            </a>
-        {% endfor %}
-    </nav>
-
-    <form
-        method="get"
-        class="inventory-filter{% if aktiver_bereich == 'innen' %} has-lagerbereich{% endif %}"
-        autocomplete="off"
-    >
-        <div class="filter-field filter-search">
-            <label for="q">Suche</label>
-
-            <input
-                type="search"
-                id="q"
-                name="q"
-                value="{{ suche }}"
-                placeholder="Bezeichnung, Nummer, Hersteller ..."
-                data-live-search
-                aria-controls="inventory-results"
-            >
-        </div>
-
+<section class="page-heading">
+    <p class="eyebrow">NOLE SERVICE GMBH</p>
+    <h1>Lagerübersicht</h1>
+</section>
+
+
+<nav
+    class="bestand-navigation"
+    aria-label="Bestandsbereiche"
+>
+    {% for key, eintrag in bereiche.items %}
+        <a
+            href="{% url 'lager:bereich' key %}"
+            class="bestand-tab{% if key == aktiver_bereich %} is-active{% endif %}"
+            {% if key == aktiver_bereich %}
+                aria-current="page"
+            {% endif %}
+        >
+            {{ eintrag.titel }}
+        </a>
+    {% endfor %}
+</nav>
+
+
+<form
+    method="get"
+    class="inventory-filter"
+    autocomplete="off"
+>
+    <div class="filter-field filter-search">
+        <label for="q">Suche</label>
+
+        <input
+            type="search"
+            id="q"
+            name="q"
+            value="{{ suche }}"
+            placeholder="{% if aktiver_bereich == 'geraete' %}Gerät, Typ, Nummer, Hersteller ...{% else %}Bezeichnung, Bezug, Lagerort ...{% endif %}"
+        >
+    </div>
+
+
+    <div class="filter-field">
+        <label for="lagerort">
+            Lagerort
+        </label>
+
+        <select
+            id="lagerort"
+            name="lagerort"
+        >
+            <option value="">
+                Alle Lagerorte
+            </option>
+
+            {% for eintrag in lagerorte %}
+                <option
+                    value="{{ eintrag }}"
+                    {% if eintrag == gewaehlter_lagerort %}
+                        selected
+                    {% endif %}
+                >
+                    {{ eintrag }}
+                </option>
+            {% endfor %}
+        </select>
+    </div>
+
+
+    <div class="filter-field">
+        <label for="bezug">
+            Bezug
+        </label>
+
+        <select
+            id="bezug"
+            name="bezug"
+        >
+            <option value="">
+                Alle Bezüge
+            </option>
+
+            {% for eintrag in bezuege %}
+                <option
+                    value="{{ eintrag }}"
+                    {% if eintrag == gewaehlter_bezug %}
+                        selected
+                    {% endif %}
+                >
+                    {{ eintrag }}
+                </option>
+            {% endfor %}
+        </select>
+    </div>
+
+
+    {% if aktiver_bereich == "goeppingen" %}
         <div class="filter-field">
-            <label for="lagerort">Lagerort</label>
+            <label for="gruppe">
+                Vorräte / Maschinen
+            </label>
 
-            <select id="lagerort" name="lagerort">
-                <option value="">Alle Lagerorte</option>
+            <select
+                id="gruppe"
+                name="gruppe"
+            >
+                <option value="">
+                    Alle
+                </option>
 
-                {% for eintrag in lagerorte %}
+                {% for eintrag in gruppen %}
                     <option
                         value="{{ eintrag }}"
-                        {% if eintrag == gewaehlter_lagerort %}
+                        {% if eintrag == gewaehlte_gruppe %}
                             selected
                         {% endif %}
                     >
@@ -479,282 +129,314 @@
                 {% endfor %}
             </select>
         </div>
+    {% endif %}
 
-        {% if aktiver_bereich == "innen" %}
-            <div class="filter-field">
-                <label for="lagerbereich">Bereich</label>
 
-                <select
-                    id="lagerbereich"
-                    name="lagerbereich"
-                >
-                    <option value="">Alle Bereiche</option>
+    {% if aktiver_bereich == "geraete" %}
+        <div class="filter-field">
+            <label for="zustand">
+                Zustand
+            </label>
 
-                    {% for wert, label in lagerbereiche %}
-                        <option
-                            value="{{ wert }}"
-                            {% if wert == gewaehlter_lagerbereich %}
-                                selected
-                            {% endif %}
-                        >
-                            {{ label }}
-                        </option>
-                    {% endfor %}
-                </select>
-            </div>
-
-            <div class="filter-field">
-                <label for="art">Kategorie</label>
-
-                <select id="art" name="art">
-                    <option value="">Alle Kategorien</option>
-
-                    {% for wert, label in kategorien %}
-                        <option
-                            value="{{ wert }}"
-                            {% if wert == gewaehlte_art %}
-                                selected
-                            {% endif %}
-                        >
-                            {{ label }}
-                        </option>
-                    {% endfor %}
-                </select>
-            </div>
-        {% endif %}
-
-        {% if aktiver_bereich == "werkzeuge" %}
-            <div class="filter-field">
-                <label for="bezug">Bezug</label>
-
-                <select id="bezug" name="bezug">
-                    <option value="">Alle Bezüge</option>
-
-                    {% for eintrag in bezuege %}
-                        <option
-                            value="{{ eintrag }}"
-                            {% if eintrag == gewaehlter_bezug %}
-                                selected
-                            {% endif %}
-                        >
-                            {{ eintrag }}
-                        </option>
-                    {% endfor %}
-                </select>
-            </div>
-        {% endif %}
-
-        <div class="filter-actions">
-            <button
-                type="submit"
-                class="filter-submit"
+            <select
+                id="zustand"
+                name="zustand"
             >
-                Suchen
-            </button>
+                <option value="">
+                    Alle Zustände
+                </option>
 
-            {% if filter_aktiv %}
-                <a
-                    href="{% url 'lager:bereich' aktiver_bereich %}"
-                    class="filter-reset"
-                >
-                    Zurücksetzen
-                </a>
-            {% endif %}
-
-            <a
-                href="{% url 'lager:export_excel' aktiver_bereich %}{% if current_query %}?{{ current_query }}{% endif %}"
-                class="excel-export-button"
-                title="Aktuelle Ansicht als Excel exportieren"
-            >
-                <span aria-hidden="true">↓</span>
-                Excel exportieren
-            </a>
+                {% for wert, label in zustaende %}
+                    <option
+                        value="{{ wert }}"
+                        {% if wert == gewaehlter_zustand %}
+                            selected
+                        {% endif %}
+                    >
+                        {{ label }}
+                    </option>
+                {% endfor %}
+            </select>
         </div>
-    </form>
 
-    <section
-        class="inventory-section bestand-section"
-        id="inventory-results"
-        aria-live="polite"
-    >
-        <header class="section-heading">
-            <div>
-                <p class="eyebrow">
-                    {% if aktiver_bereich == "fehlende" %}
-                        NICHT GEFUNDENE ARTIKEL
-                    {% else %}
-                        LAGERBESTAND
-                    {% endif %}
-                </p>
 
-                <h2>{{ bereich.titel }}</h2>
-            </div>
+        <div class="filter-field">
+            <label for="division">
+                Division
+            </label>
 
-            <span>
-                {% if anzahl %}
-                    {{ page_obj.start_index }}–{{ page_obj.end_index }}
-                    von {{ anzahl }}
-                {% else %}
-                    0 Einträge
-                {% endif %}
-            </span>
-        </header>
+            <select
+                id="division"
+                name="division"
+            >
+                <option value="">
+                    Alle Divisionen
+                </option>
 
-        <div
-            class="table-container"
-            tabindex="0"
-            role="region"
-            aria-label="Tabelle {{ bereich.titel }}"
+                {% for eintrag in divisionen %}
+                    <option
+                        value="{{ eintrag }}"
+                        {% if eintrag == gewaehlte_division %}
+                            selected
+                        {% endif %}
+                    >
+                        {{ eintrag }}
+                    </option>
+                {% endfor %}
+            </select>
+        </div>
+    {% endif %}
+
+
+    <div class="filter-actions">
+        <button
+            type="submit"
+            class="filter-submit"
         >
-            <table class="inventory-table bestand-table">
-                <thead>
+            Suchen
+        </button>
+
+        {% if filter_aktiv %}
+            <a
+                href="{% url 'lager:bereich' aktiver_bereich %}"
+                class="filter-reset"
+            >
+                Zurücksetzen
+            </a>
+        {% endif %}
+
+        <a
+            href="{% url 'lager:export_excel' aktiver_bereich %}{% if current_query %}?{{ current_query }}{% endif %}"
+            class="excel-export-button"
+        >
+            ↓ Excel exportieren
+        </a>
+    </div>
+</form>
+<section
+    class="inventory-section bestand-section"
+    id="inventory-results"
+    aria-live="polite"
+>
+    <header class="section-heading">
+        <div>
+            <p class="eyebrow">
+                {% if aktiver_bereich == "geraete" %}
+                    GERÄTEBESTAND
+                {% else %}
+                    LAGERBESTAND
+                {% endif %}
+            </p>
+
+            <h2>
+                {{ bereich.titel }}
+            </h2>
+        </div>
+
+        <span>
+            {% if anzahl %}
+                {{ page_obj.start_index }}–{{ page_obj.end_index }}
+                von {{ anzahl }}
+            {% else %}
+                0 Einträge
+            {% endif %}
+        </span>
+    </header>
+
+
+    <div
+        class="table-container"
+        tabindex="0"
+        role="region"
+        aria-label="Tabelle {{ bereich.titel }}"
+    >
+        <table class="inventory-table bestand-table">
+            <thead>
+                <tr>
+                    {% for spalte in bereich.spalten %}
+                        <th
+                            scope="col"
+                            class="{% if forloop.counter == bereich.mengen_spalte %}quantity-column{% endif %}"
+                        >
+                            {{ spalte }}
+                        </th>
+                    {% endfor %}
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for zeile in zeilen %}
                     <tr>
-                        {% for spalte in bereich.spalten %}
-                            <th
-                                scope="col"
+                        {% for wert in zeile.werte %}
+                            <td
                                 class="{% if forloop.counter == bereich.mengen_spalte %}quantity-column{% endif %}"
                             >
-                                {{ spalte }}
-                            </th>
-                        {% endfor %}
-                    </tr>
-                </thead>
+                                {% if aktiver_bereich == "goeppingen" and forloop.counter == bereich.mengen_spalte %}
 
-                <tbody>
-                    {% for zeile in zeilen %}
-                        <tr>
-                            {% for wert in zeile.werte %}
-                                <td
-                                    class="{% if forloop.counter == bereich.mengen_spalte %}quantity-column{% endif %}"
-                                >
-                                    {% if forloop.counter == bereich.mengen_spalte %}
-                                        <div
-                                            class="quantity-control{% if zeile.artikel.menge is not None and perms.lager.change_artikel %} is-editable{% else %} is-readonly{% endif %}{% if perms.lager.add_lagerbewegung %} has-more{% endif %}"
-                                            data-article-id="{{ zeile.artikel.pk }}"
-                                        >
-                                            {% if zeile.artikel.menge is not None and perms.lager.change_artikel %}
-                                                <form
-                                                    method="post"
-                                                    class="quantity-form"
-                                                    data-action="minus"
-                                                    action="{% url 'lager:menge_aendern' aktiver_bereich zeile.artikel.pk 'minus' %}"
+                                    <div
+                                        class="quantity-control{% if zeile.artikel.menge is not None and perms.lager.change_artikel %} is-editable{% else %} is-readonly{% endif %}{% if perms.lager.add_lagerbewegung %} has-more{% endif %}"
+                                        data-article-id="{{ zeile.artikel.pk }}"
+                                    >
+                                        {% if zeile.artikel.menge is not None and perms.lager.change_artikel %}
+
+                                            <form
+                                                method="post"
+                                                class="quantity-form"
+                                                data-action="minus"
+                                                action="{% url 'lager:menge_aendern' aktiver_bereich zeile.artikel.pk 'minus' %}"
+                                            >
+                                                {% csrf_token %}
+
+                                                <input
+                                                    type="hidden"
+                                                    name="return_query"
+                                                    value="{{ current_query }}"
                                                 >
-                                                    {% csrf_token %}
 
-                                                    <input
-                                                        type="hidden"
-                                                        name="return_query"
-                                                        value="{{ current_query }}"
-                                                    >
-
-                                                    <button
-                                                        type="submit"
-                                                        class="quantity-button quantity-minus"
-                                                        aria-label="Menge von {{ zeile.artikel.bezeichnung }} reduzieren"
-                                                        title="Menge reduzieren"
-                                                        {% if zeile.artikel.menge < 1 %}
-                                                            disabled
-                                                        {% endif %}
-                                                    >
-                                                        <span aria-hidden="true">−</span>
-                                                    </button>
-                                                </form>
-
-                                                <span
-                                                    class="quantity-value"
-                                                    aria-live="polite"
+                                                <button
+                                                    type="submit"
+                                                    class="quantity-button quantity-minus"
+                                                    aria-label="Menge von {{ zeile.artikel.bezeichnung }} reduzieren"
+                                                    title="Menge reduzieren"
+                                                    {% if zeile.artikel.menge < 1 %}
+                                                        disabled
+                                                    {% endif %}
                                                 >
-                                                    {{ wert }}
-                                                </span>
+                                                    <span aria-hidden="true">−</span>
+                                                </button>
+                                            </form>
 
-                                                <form
-                                                    method="post"
-                                                    class="quantity-form"
-                                                    data-action="plus"
-                                                    action="{% url 'lager:menge_aendern' aktiver_bereich zeile.artikel.pk 'plus' %}"
+
+                                            <span
+                                                class="quantity-value"
+                                                aria-live="polite"
+                                            >
+                                                {{ wert }}
+                                            </span>
+
+
+                                            <form
+                                                method="post"
+                                                class="quantity-form"
+                                                data-action="plus"
+                                                action="{% url 'lager:menge_aendern' aktiver_bereich zeile.artikel.pk 'plus' %}"
+                                            >
+                                                {% csrf_token %}
+
+                                                <input
+                                                    type="hidden"
+                                                    name="return_query"
+                                                    value="{{ current_query }}"
                                                 >
-                                                    {% csrf_token %}
 
-                                                    <input
-                                                        type="hidden"
-                                                        name="return_query"
-                                                        value="{{ current_query }}"
-                                                    >
+                                                <button
+                                                    type="submit"
+                                                    class="quantity-button quantity-plus"
+                                                    aria-label="Menge von {{ zeile.artikel.bezeichnung }} erhöhen"
+                                                    title="Menge erhöhen"
+                                                >
+                                                    <span aria-hidden="true">+</span>
+                                                </button>
+                                            </form>
 
-                                                    <button
-                                                        type="submit"
-                                                        class="quantity-button quantity-plus"
-                                                        aria-label="Menge von {{ zeile.artikel.bezeichnung }} erhöhen"
-                                                        title="Menge erhöhen"
-                                                    >
-                                                        <span aria-hidden="true">+</span>
-                                                    </button>
-                                                </form>
 
-                                                {% if perms.lager.add_lagerbewegung %}
-                                                    <button
-                                                        type="button"
-                                                        class="quantity-button quantity-more"
-                                                        title="Weitere Bestandsänderung"
-                                                        aria-label="Weitere Bestandsänderung für {{ zeile.artikel.bezeichnung }}"
-                                                        data-movement-open
-                                                        data-article-id="{{ zeile.artikel.pk }}"
-                                                        data-article-name="{{ zeile.artikel.bezeichnung }}"
-                                                        data-current-quantity="{{ zeile.artikel.menge }}"
-                                                        data-unit="{{ zeile.artikel.get_einheit_display }}"
-                                                        data-movement-url="{% url 'lager:bewegung_erfassen' aktiver_bereich zeile.artikel.pk %}"
-                                                    >
-                                                        <span aria-hidden="true">•••</span>
-                                                    </button>
-                                                {% endif %}
-                                            {% else %}
-                                                <span class="quantity-value is-unclear">
-                                                    {{ wert }}
-                                                </span>
+                                            {% if perms.lager.add_lagerbewegung %}
+                                                <button
+                                                    type="button"
+                                                    class="quantity-button quantity-more"
+                                                    title="Weitere Bestandsänderung"
+                                                    aria-label="Weitere Bestandsänderung für {{ zeile.artikel.bezeichnung }}"
+                                                    data-movement-open
+                                                    data-article-id="{{ zeile.artikel.pk }}"
+                                                    data-article-name="{{ zeile.artikel.bezeichnung }}"
+                                                    data-current-quantity="{{ zeile.artikel.menge }}"
+                                                    data-unit="{{ zeile.artikel.einheit }}"
+                                                    data-movement-url="{% url 'lager:bewegung_erfassen' aktiver_bereich zeile.artikel.pk %}"
+                                                >
+                                                    <span aria-hidden="true">•••</span>
+                                                </button>
                                             {% endif %}
-                                        </div>
-                                    {% elif forloop.first %}
+
+                                        {% else %}
+                                            <span class="quantity-value is-unclear">
+                                                {{ wert }}
+                                            </span>
+                                        {% endif %}
+                                    </div>
+
+
+                                {% elif forloop.first %}
+
+                                    {% if aktiver_bereich == "geraete" %}
+                                        <a
+                                            href="{% url 'lager:geraet_detail' zeile.geraet.pk %}"
+                                            class="artikel-detail-link"
+                                        >
+                                            {{ wert|default_if_none:"—" }}
+                                        </a>
+                                    {% else %}
                                         <a
                                             href="{% url 'lager:artikel_detail' zeile.artikel.pk %}"
                                             class="artikel-detail-link"
                                         >
                                             {{ wert|default_if_none:"—" }}
                                         </a>
-                                    {% else %}
-                                        {{ wert|default_if_none:"—" }}
                                     {% endif %}
-                                </td>
-                            {% endfor %}
-                        </tr>
 
-                    {% empty %}
-                        <tr>
-                            <td
-                                colspan="{{ bereich.spalten|length }}"
-                                class="empty-table"
-                            >
-                                {% if filter_aktiv %}
-                                    Keine passenden Einträge gefunden.
                                 {% else %}
-                                    Noch keine Daten für diesen Bereich geladen.
+                                    {{ wert|default_if_none:"—" }}
                                 {% endif %}
                             </td>
-                        </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
-        </div>
+                        {% endfor %}
+                    </tr>
 
-        <div
-            class="inventory-cards"
-            aria-label="{{ bereich.titel }}"
-            style="display: none"
-        >
-            {% for zeile in zeilen %}
-                <article class="inventory-card">
-                    <div class="inventory-card-main">
-                        <div class="inventory-card-title-row">
-                            <div class="inventory-card-title">
+                {% empty %}
+                    <tr>
+                        <td
+                            colspan="{{ bereich.spalten|length }}"
+                            class="empty-table"
+                        >
+                            {% if filter_aktiv %}
+                                Keine passenden Einträge gefunden.
+                            {% else %}
+                                Noch keine Daten für diesen Bereich geladen.
+                            {% endif %}
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+
+    <div
+        class="inventory-cards"
+        aria-label="{{ bereich.titel }}"
+    >
+        {% for zeile in zeilen %}
+            <article class="inventory-card">
+                <div class="inventory-card-main">
+
+                    <div class="inventory-card-title-row">
+                        <div class="inventory-card-title">
+
+                            {% if aktiver_bereich == "geraete" %}
+                                <a
+                                    href="{% url 'lager:geraet_detail' zeile.geraet.pk %}"
+                                    class="artikel-detail-link"
+                                >
+                                    {{ zeile.werte.0|default_if_none:"—" }}
+                                </a>
+
+                                <span class="inventory-card-meta">
+                                    {{ zeile.werte.3|default_if_none:"—" }}
+
+                                    {% if zeile.werte.2 %}
+                                        · {{ zeile.werte.2 }}
+                                    {% endif %}
+                                </span>
+
+                            {% else %}
                                 <a
                                     href="{% url 'lager:artikel_detail' zeile.artikel.pk %}"
                                     class="artikel-detail-link"
@@ -763,27 +445,31 @@
                                 </a>
 
                                 <span class="inventory-card-meta">
-                                    {% if aktiver_bereich == "innen" or aktiver_bereich == "fehlende" %}
-                                        {{ zeile.werte.1|default_if_none:"—" }}
-                                        · {{ zeile.werte.5|default_if_none:"—" }}
-                                    {% else %}
-                                        {{ zeile.werte.2|default_if_none:"—" }}
-                                    {% endif %}
-                                    {% if zeile.artikel.typ %}
-                                        · {{ zeile.artikel.typ }}
+                                    {{ zeile.werte.3|default_if_none:"—" }}
+
+                                    {% if zeile.werte.4 %}
+                                        · {{ zeile.werte.4 }}
                                     {% endif %}
                                 </span>
-                            </div>
-                        </div>
+                            {% endif %}
 
-                        <div class="mobile-quantity-block">
-                            <span class="mobile-quantity-label">Menge</span>
+                        </div>
+                    </div>
+
+
+                    <div class="mobile-quantity-block">
+                        <span class="mobile-quantity-label">
+                            Menge
+                        </span>
+
+                        {% if aktiver_bereich == "goeppingen" %}
 
                             <div
                                 class="quantity-control quantity-control-mobile{% if zeile.artikel.menge is not None and perms.lager.change_artikel %} is-editable{% else %} is-readonly{% endif %}{% if perms.lager.add_lagerbewegung %} has-more{% endif %}"
                                 data-article-id="{{ zeile.artikel.pk }}"
                             >
                                 {% if zeile.artikel.menge is not None and perms.lager.change_artikel %}
+
                                     <form
                                         method="post"
                                         class="quantity-form"
@@ -803,19 +489,22 @@
                                             class="quantity-button quantity-minus"
                                             aria-label="Menge von {{ zeile.artikel.bezeichnung }} reduzieren"
                                             title="Menge reduzieren"
-                                            {% if zeile.artikel.menge < 1 %}disabled{% endif %}
+                                            {% if zeile.artikel.menge < 1 %}
+                                                disabled
+                                            {% endif %}
                                         >
                                             <span aria-hidden="true">−</span>
                                         </button>
                                     </form>
 
-                                    <span class="quantity-value" aria-live="polite">
-                                        {% if aktiver_bereich == "innen" or aktiver_bereich == "fehlende" %}
-                                            {{ zeile.werte.3 }}
-                                        {% else %}
-                                            {{ zeile.werte.4 }}
-                                        {% endif %}
+
+                                    <span
+                                        class="quantity-value"
+                                        aria-live="polite"
+                                    >
+                                        {{ zeile.werte.2 }}
                                     </span>
+
 
                                     <form
                                         method="post"
@@ -841,6 +530,7 @@
                                         </button>
                                     </form>
 
+
                                     {% if perms.lager.add_lagerbewegung %}
                                         <button
                                             type="button"
@@ -851,335 +541,412 @@
                                             data-article-id="{{ zeile.artikel.pk }}"
                                             data-article-name="{{ zeile.artikel.bezeichnung }}"
                                             data-current-quantity="{{ zeile.artikel.menge }}"
-                                            data-unit="{{ zeile.artikel.get_einheit_display }}"
+                                            data-unit="{{ zeile.artikel.einheit }}"
                                             data-movement-url="{% url 'lager:bewegung_erfassen' aktiver_bereich zeile.artikel.pk %}"
                                         >
                                             <span aria-hidden="true">•••</span>
                                         </button>
                                     {% endif %}
+
                                 {% else %}
                                     <span class="quantity-value is-unclear">
-                                        {% if aktiver_bereich == "innen" or aktiver_bereich == "fehlende" %}
-                                            {{ zeile.werte.3 }}
-                                        {% else %}
-                                            {{ zeile.werte.4 }}
-                                        {% endif %}
+                                        {{ zeile.werte.2 }}
                                     </span>
                                 {% endif %}
                             </div>
-                        </div>
-                    </div>
 
-                    <details class="inventory-card-details">
-                        <summary>Details</summary>
-
-                        <dl class="inventory-card-data">
-                            {% if aktiver_bereich == "innen" or aktiver_bereich == "fehlende" %}
-                                <div><dt>Bereich</dt><dd>{{ zeile.werte.1 }}</dd></div>
-                                <div><dt>Einheit</dt><dd>{{ zeile.werte.2 }}</dd></div>
-                                <div><dt>Vorräte/Maschinen</dt><dd>{{ zeile.werte.4 }}</dd></div>
-                                <div><dt>Lagerort</dt><dd>{{ zeile.werte.5 }}</dd></div>
-                                <div><dt>Bezug</dt><dd>{{ zeile.werte.6 }}</dd></div>
-                                <div><dt>Inventarnummer StB</dt><dd>{{ zeile.werte.7 }}</dd></div>
-                            {% elif aktiver_bereich == "werkzeuge" %}
-                                <div><dt>Bezug</dt><dd>{{ zeile.werte.1 }}</dd></div>
-                                <div><dt>Lagerort</dt><dd>{{ zeile.werte.2 }}</dd></div>
-                                <div><dt>Typ</dt><dd>{{ zeile.werte.3 }}</dd></div>
-                                <div><dt>Inventarnummer</dt><dd>{{ zeile.werte.5 }}</dd></div>
-                                <div><dt>Serien-/Gerätenummer</dt><dd>{{ zeile.werte.6 }}</dd></div>
-                                <div><dt>Hersteller/Lieferant</dt><dd>{{ zeile.werte.7 }}</dd></div>
-                                <div><dt>Funktionsfähig</dt><dd>{{ zeile.werte.8 }}</dd></div>
-                                <div><dt>Defekt</dt><dd>{{ zeile.werte.9 }}</dd></div>
-                                <div><dt>Schrott</dt><dd>{{ zeile.werte.10 }}</dd></div>
-                            {% else %}
-                                <div><dt>Bezug</dt><dd>{{ zeile.werte.1 }}</dd></div>
-                                <div><dt>Lagerort</dt><dd>{{ zeile.werte.2 }}</dd></div>
-                                <div><dt>Typ</dt><dd>{{ zeile.werte.3 }}</dd></div>
-                                <div><dt>Gerätenr.</dt><dd>{{ zeile.werte.5 }}</dd></div>
-                                <div><dt>Hersteller/Lieferant</dt><dd>{{ zeile.werte.6 }}</dd></div>
-                                <div><dt>Funktionsfähig</dt><dd>{{ zeile.werte.7 }}</dd></div>
-                                <div><dt>Defekt</dt><dd>{{ zeile.werte.8 }}</dd></div>
-                                <div><dt>Schrott</dt><dd>{{ zeile.werte.9 }}</dd></div>
-                            {% endif %}
-                        </dl>
-                    </details>
-                </article>
-            {% empty %}
-                <div class="mobile-empty-state">
-                    {% if filter_aktiv %}
-                        Keine passenden Einträge gefunden.
-                    {% else %}
-                        Noch keine Daten für diesen Bereich geladen.
-                    {% endif %}
-                </div>
-            {% endfor %}
-        </div>
-
-        {% if page_obj.paginator.num_pages > 1 %}
-            <nav
-                class="pagination"
-                aria-label="Seitennavigation"
-            >
-                <div class="pagination-info">
-                    Seite {{ page_obj.number }}
-                    von {{ page_obj.paginator.num_pages }}
-                </div>
-
-                <div class="pagination-buttons">
-                    {% if page_obj.has_previous %}
-                        <a
-                            class="pagination-button"
-                            href="?{% if filter_query %}{{ filter_query }}&{% endif %}page={{ page_obj.previous_page_number }}"
-                        >
-                            Zurück
-                        </a>
-                    {% else %}
-                        <span
-                            class="pagination-button is-disabled"
-                            aria-disabled="true"
-                        >
-                            Zurück
-                        </span>
-                    {% endif %}
-
-                    {% for nummer in page_obj.paginator.page_range %}
-                        {% if nummer == page_obj.number %}
-                            <span
-                                class="pagination-number is-active"
-                                aria-current="page"
-                            >
-                                {{ nummer }}
-                            </span>
-
-                        {% elif nummer >= page_obj.number|add:"-2" and nummer <= page_obj.number|add:"2" %}
-                            <a
-                                class="pagination-number"
-                                href="?{% if filter_query %}{{ filter_query }}&{% endif %}page={{ nummer }}"
-                                aria-label="Seite {{ nummer }}"
-                            >
-                                {{ nummer }}
-                            </a>
+                        {% else %}
+                            <div class="quantity-control quantity-control-mobile is-readonly">
+                                <span class="quantity-value">
+                                    {{ zeile.werte.4 }}
+                                </span>
+                            </div>
                         {% endif %}
-                    {% endfor %}
-
-                    {% if page_obj.has_next %}
-                        <a
-                            class="pagination-button"
-                            href="?{% if filter_query %}{{ filter_query }}&{% endif %}page={{ page_obj.next_page_number }}"
-                        >
-                            Weiter
-                        </a>
-                    {% else %}
-                        <span
-                            class="pagination-button is-disabled"
-                            aria-disabled="true"
-                        >
-                            Weiter
-                        </span>
-                    {% endif %}
-                </div>
-            </nav>
-        {% endif %}
-    </section>
-
-    <div
-        class="inventory-toast"
-        role="status"
-        aria-live="polite"
-        aria-atomic="true"
-    ></div>
-
-
-    {% if perms.lager.add_lagerbewegung %}
-        <div
-            class="movement-modal"
-            data-movement-modal
-            hidden
-        >
-            <div
-                class="movement-modal-backdrop"
-                data-movement-close
-            ></div>
-
-            <section
-                class="movement-dialog"
-                role="dialog"
-                aria-modal="true"
-                aria-labelledby="movement-title"
-            >
-                <header class="movement-header">
-                    <div>
-                        <p class="eyebrow">
-                            LAGERBEWEGUNG
-                        </p>
-
-                        <h2 id="movement-title">
-                            Menge ändern
-                        </h2>
-
-                        <p
-                            class="movement-article"
-                            data-movement-article
-                        >
-                            —
-                        </p>
                     </div>
 
+                </div>
+
+
+                <details class="inventory-card-details">
+                    <summary>
+                        Details
+                    </summary>
+
+                    <dl class="inventory-card-data">
+
+                        {% if aktiver_bereich == "goeppingen" %}
+                            <div>
+                                <dt>Einheit</dt>
+                                <dd>{{ zeile.werte.1 }}</dd>
+                            </div>
+
+                            <div>
+                                <dt>Vorräte / Maschinen</dt>
+                                <dd>{{ zeile.werte.3 }}</dd>
+                            </div>
+
+                            <div>
+                                <dt>Lagerort</dt>
+                                <dd>{{ zeile.werte.4 }}</dd>
+                            </div>
+
+                            <div>
+                                <dt>Bezug</dt>
+                                <dd>{{ zeile.werte.5 }}</dd>
+                            </div>
+
+                        {% else %}
+                            <div>
+                                <dt>Bezug</dt>
+                                <dd>{{ zeile.werte.1 }}</dd>
+                            </div>
+
+                            <div>
+                                <dt>Lagerort</dt>
+                                <dd>{{ zeile.werte.2 }}</dd>
+                            </div>
+
+                            <div>
+                                <dt>Typ</dt>
+                                <dd>{{ zeile.werte.3 }}</dd>
+                            </div>
+
+                            <div>
+                                <dt>Inventarnummer</dt>
+                                <dd>{{ zeile.werte.5 }}</dd>
+                            </div>
+
+                            <div>
+                                <dt>Serien-/Gerätenummer</dt>
+                                <dd>{{ zeile.werte.6 }}</dd>
+                            </div>
+
+                            <div>
+                                <dt>Hersteller / Lieferant</dt>
+                                <dd>{{ zeile.werte.7 }}</dd>
+                            </div>
+
+                            <div>
+                                <dt>Zustand</dt>
+                                <dd>{{ zeile.werte.8 }}</dd>
+                            </div>
+
+                            <div>
+                                <dt>EK</dt>
+                                <dd>{{ zeile.werte.9 }}</dd>
+                            </div>
+
+                            <div>
+                                <dt>Summe</dt>
+                                <dd>{{ zeile.werte.10 }}</dd>
+                            </div>
+
+                            <div>
+                                <dt>Division</dt>
+                                <dd>{{ zeile.werte.11 }}</dd>
+                            </div>
+
+                            <div>
+                                <dt>Jahr</dt>
+                                <dd>{{ zeile.werte.12 }}</dd>
+                            </div>
+                        {% endif %}
+
+                    </dl>
+                </details>
+            </article>
+
+        {% empty %}
+            <div class="mobile-empty-state">
+                {% if filter_aktiv %}
+                    Keine passenden Einträge gefunden.
+                {% else %}
+                    Noch keine Daten für diesen Bereich geladen.
+                {% endif %}
+            </div>
+        {% endfor %}
+    </div>
+
+
+    {% if page_obj.paginator.num_pages > 1 %}
+        <nav
+            class="pagination"
+            aria-label="Seitennavigation"
+        >
+            <div class="pagination-info">
+                Seite {{ page_obj.number }}
+                von {{ page_obj.paginator.num_pages }}
+            </div>
+
+            <div class="pagination-buttons">
+
+                {% if page_obj.has_previous %}
+                    <a
+                        class="pagination-button"
+                        href="?{% if filter_query %}{{ filter_query }}&{% endif %}page={{ page_obj.previous_page_number }}"
+                    >
+                        Zurück
+                    </a>
+                {% else %}
+                    <span
+                        class="pagination-button is-disabled"
+                        aria-disabled="true"
+                    >
+                        Zurück
+                    </span>
+                {% endif %}
+
+
+                {% for nummer in page_obj.paginator.page_range %}
+                    {% if nummer == page_obj.number %}
+                        <span
+                            class="pagination-number is-active"
+                            aria-current="page"
+                        >
+                            {{ nummer }}
+                        </span>
+
+                    {% elif nummer >= page_obj.number|add:"-2" and nummer <= page_obj.number|add:"2" %}
+                        <a
+                            class="pagination-number"
+                            href="?{% if filter_query %}{{ filter_query }}&{% endif %}page={{ nummer }}"
+                            aria-label="Seite {{ nummer }}"
+                        >
+                            {{ nummer }}
+                        </a>
+                    {% endif %}
+                {% endfor %}
+
+
+                {% if page_obj.has_next %}
+                    <a
+                        class="pagination-button"
+                        href="?{% if filter_query %}{{ filter_query }}&{% endif %}page={{ page_obj.next_page_number }}"
+                    >
+                        Weiter
+                    </a>
+                {% else %}
+                    <span
+                        class="pagination-button is-disabled"
+                        aria-disabled="true"
+                    >
+                        Weiter
+                    </span>
+                {% endif %}
+
+            </div>
+        </nav>
+    {% endif %}
+</section>
+<div
+    class="inventory-toast"
+    role="status"
+    aria-live="polite"
+    aria-atomic="true"
+></div>
+
+
+{% if aktiver_bereich == "goeppingen" and perms.lager.add_lagerbewegung %}
+    <div
+        class="movement-modal"
+        data-movement-modal
+        hidden
+    >
+        <div
+            class="movement-modal-backdrop"
+            data-movement-close
+        ></div>
+
+        <section
+            class="movement-dialog"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="movement-title"
+        >
+            <header class="movement-header">
+                <div>
+                    <p class="eyebrow">
+                        LAGERBEWEGUNG
+                    </p>
+
+                    <h2 id="movement-title">
+                        Menge ändern
+                    </h2>
+
+                    <p
+                        class="movement-article"
+                        data-movement-article
+                    >
+                        —
+                    </p>
+                </div>
+
+                <button
+                    type="button"
+                    class="movement-close"
+                    data-movement-close
+                    aria-label="Fenster schließen"
+                >
+                    ×
+                </button>
+            </header>
+
+
+            <form
+                method="post"
+                class="movement-form"
+                data-movement-form
+            >
+                {% csrf_token %}
+
+                <div class="movement-current">
+                    <span>
+                        Aktueller Bestand
+                    </span>
+
+                    <strong data-movement-current>
+                        —
+                    </strong>
+                </div>
+
+
+                <div class="movement-field">
+                    <label for="movement-action">
+                        Aktion
+                    </label>
+
+                    <select
+                        id="movement-action"
+                        name="aktion"
+                        required
+                        data-movement-action
+                    >
+                        <option value="">
+                            Bitte auswählen
+                        </option>
+
+                        {% for wert, label in bewegungsaktionen %}
+                            <option value="{{ wert }}">
+                                {{ label }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+
+                <div class="movement-field">
+                    <label for="movement-quantity">
+                        Menge
+                    </label>
+
+                    <div class="movement-quantity-input">
+                        <input
+                            type="text"
+                            inputmode="decimal"
+                            id="movement-quantity"
+                            name="menge"
+                            placeholder="z. B. 5,5"
+                            autocomplete="off"
+                            required
+                            data-movement-quantity
+                        >
+
+                        <span data-movement-unit>
+                            —
+                        </span>
+                    </div>
+
+                    <small
+                        class="movement-hint"
+                        data-movement-hint
+                    >
+                        Menge der Lagerbewegung eingeben.
+                    </small>
+                </div>
+
+
+                <div
+                    class="movement-field"
+                    data-project-field
+                    hidden
+                >
+                    <label for="movement-project">
+                        Projekt
+                    </label>
+
+                    <select
+                        id="movement-project"
+                        name="projekt"
+                        data-movement-project
+                    >
+                        <option value="">
+                            Projekt auswählen
+                        </option>
+
+                        {% for projekt in aktive_projekte %}
+                            <option value="{{ projekt.pk }}">
+                                {{ projekt.nummer }} – {{ projekt.name }}
+                            </option>
+                        {% endfor %}
+                    </select>
+
+                    {% if not aktive_projekte %}
+                        <small class="movement-hint">
+                            Zurzeit sind keine aktiven Projekte vorhanden.
+                        </small>
+                    {% endif %}
+                </div>
+
+
+                <div class="movement-field">
+                    <label for="movement-note">
+                        Notiz
+                        <span>optional</span>
+                    </label>
+
+                    <textarea
+                        id="movement-note"
+                        name="notiz"
+                        rows="3"
+                        maxlength="1000"
+                        placeholder="Optionaler Hinweis zur Änderung"
+                        data-movement-note
+                    ></textarea>
+                </div>
+
+
+                <div
+                    class="movement-error"
+                    data-movement-error
+                    hidden
+                ></div>
+
+
+                <footer class="movement-actions">
                     <button
                         type="button"
-                        class="movement-close"
+                        class="movement-cancel"
                         data-movement-close
-                        aria-label="Fenster schließen"
                     >
-                        ×
+                        Abbrechen
                     </button>
-                </header>
 
-                <form
-                    method="post"
-                    class="movement-form"
-                    data-movement-form
-                >
-                    {% csrf_token %}
-
-                    <div class="movement-current">
-                        <span>Aktueller Bestand</span>
-
-                        <strong data-movement-current>
-                            —
-                        </strong>
-                    </div>
-
-                    <div class="movement-field">
-                        <label for="movement-action">
-                            Aktion
-                        </label>
-
-                        <select
-                            id="movement-action"
-                            name="aktion"
-                            required
-                            data-movement-action
-                        >
-                            <option value="">
-                                Bitte auswählen
-                            </option>
-
-                            {% for wert, label in bewegungsaktionen %}
-                                <option value="{{ wert }}">
-                                    {{ label }}
-                                </option>
-                            {% endfor %}
-                        </select>
-                    </div>
-
-                    <div class="movement-field">
-                        <label for="movement-quantity">
-                            Menge
-                        </label>
-
-                        <div class="movement-quantity-input">
-                            <input
-                                type="text"
-                                inputmode="decimal"
-                                id="movement-quantity"
-                                name="menge"
-                                placeholder="z. B. 5,5"
-                                autocomplete="off"
-                                required
-                                data-movement-quantity
-                            >
-
-                            <span data-movement-unit>
-                                —
-                            </span>
-                        </div>
-
-                        <small
-                            class="movement-hint"
-                            data-movement-hint
-                        >
-                            Menge der Lagerbewegung eingeben.
-                        </small>
-                    </div>
-
-                    <div
-                        class="movement-field"
-                        data-project-field
-                        hidden
+                    <button
+                        type="submit"
+                        class="movement-submit"
                     >
-                        <label for="movement-project">
-                            Projekt
-                        </label>
+                        Speichern
+                    </button>
+                </footer>
+            </form>
+        </section>
+    </div>
+{% endif %}
 
-                        <select
-                            id="movement-project"
-                            name="projekt"
-                            data-movement-project
-                        >
-                            <option value="">
-                                Projekt auswählen
-                            </option>
 
-                            {% for projekt in aktive_projekte %}
-                                <option value="{{ projekt.pk }}">
-                                    {{ projekt.nummer }} – {{ projekt.name }}
-                                </option>
-                            {% endfor %}
-                        </select>
+<script
+    src="{% static 'js/inventory.js' %}?v=8"
+    defer
+></script>
 
-                        {% if not aktive_projekte %}
-                            <small class="movement-hint">
-                                Zurzeit sind keine aktiven Projekte vorhanden.
-                            </small>
-                        {% endif %}
-                    </div>
-
-                    <div class="movement-field">
-                        <label for="movement-note">
-                            Notiz
-                            <span>optional</span>
-                        </label>
-
-                        <textarea
-                            id="movement-note"
-                            name="notiz"
-                            rows="3"
-                            maxlength="1000"
-                            placeholder="Optionaler Hinweis zur Änderung"
-                            data-movement-note
-                        ></textarea>
-                    </div>
-
-                    <div
-                        class="movement-error"
-                        data-movement-error
-                        hidden
-                    ></div>
-
-                    <footer class="movement-actions">
-                        <button
-                            type="button"
-                            class="movement-cancel"
-                            data-movement-close
-                        >
-                            Abbrechen
-                        </button>
-
-                        <button
-                            type="submit"
-                            class="movement-submit"
-                        >
-                            Speichern
-                        </button>
-                    </footer>
-                </form>
-            </section>
-        </div>
-    {% endif %}
-
-    <script
-        src="{% static 'js/inventory.js' %}?v=7"
-        defer
-    ></script>
 {% endblock %}

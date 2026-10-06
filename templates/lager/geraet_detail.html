@@ -1,0 +1,229 @@
+{% extends "base.html" %}
+
+{% block title %}
+    {{ geraet.bezeichnung }} | Geräte
+{% endblock %}
+
+{% block content %}
+
+<section class="page-heading">
+    <p class="eyebrow">
+        GERÄTE
+    </p>
+
+    <h1>
+        {{ geraet.bezeichnung }}
+    </h1>
+</section>
+
+
+<section class="inventory-section">
+
+    <div class="detail-grid">
+
+        <div class="detail-card">
+            <h2>Gerät</h2>
+
+            <dl class="inventory-card-data">
+                <div>
+                    <dt>Bezeichnung</dt>
+                    <dd>{{ geraet.bezeichnung|default:"—" }}</dd>
+                </div>
+
+                <div>
+                    <dt>Typ</dt>
+                    <dd>{{ geraet.typ|default:"—" }}</dd>
+                </div>
+
+                <div>
+                    <dt>Bezug</dt>
+                    <dd>{{ geraet.bezug|default:"—" }}</dd>
+                </div>
+
+                <div>
+                    <dt>Menge</dt>
+                    <dd>{{ menge_anzeige }}</dd>
+                </div>
+
+                <div>
+                    <dt>Zustand</dt>
+                    <dd>{{ zustand_anzeige }}</dd>
+                </div>
+            </dl>
+        </div>
+
+
+        <div class="detail-card">
+            <h2>Identifikation</h2>
+
+            <dl class="inventory-card-data">
+                <div>
+                    <dt>Inventarnummer</dt>
+                    <dd>{{ geraet.inventarnummer|default:"—" }}</dd>
+                </div>
+
+                <div>
+                    <dt>Serien-/Gerätenummer</dt>
+                    <dd>{{ geraet.seriennummer|default:"—" }}</dd>
+                </div>
+
+                <div>
+                    <dt>Hersteller / Lieferant</dt>
+                    <dd>{{ geraet.hersteller_lieferant|default:"—" }}</dd>
+                </div>
+
+                <div>
+                    <dt>Lagerort</dt>
+                    <dd>
+                        {% if geraet.lagerort %}
+                            {{ geraet.lagerort.name }}
+                        {% else %}
+                            —
+                        {% endif %}
+                    </dd>
+                </div>
+            </dl>
+        </div>
+
+
+        <div class="detail-card">
+            <h2>Kaufmännische Daten</h2>
+
+            <dl class="inventory-card-data">
+                <div>
+                    <dt>EK</dt>
+                    <dd>
+                        {% if geraet.ek is not None %}
+                            {{ geraet.ek }} €
+                        {% else %}
+                            —
+                        {% endif %}
+                    </dd>
+                </div>
+
+                <div>
+                    <dt>Summe</dt>
+                    <dd>
+                        {% if geraet.summe is not None %}
+                            {{ geraet.summe }} €
+                        {% else %}
+                            —
+                        {% endif %}
+                    </dd>
+                </div>
+
+                <div>
+                    <dt>Division</dt>
+                    <dd>{{ geraet.division|default:"—" }}</dd>
+                </div>
+
+                <div>
+                    <dt>Jahr</dt>
+                    <dd>{{ geraet.jahr|default:"—" }}</dd>
+                </div>
+            </dl>
+        </div>
+
+
+        <div class="detail-card">
+            <h2>System</h2>
+
+            <dl class="inventory-card-data">
+                <div>
+                    <dt>Importquelle</dt>
+                    <dd>{{ geraet.import_quelle|default:"—" }}</dd>
+                </div>
+
+                <div>
+                    <dt>Excel-Zeile</dt>
+                    <dd>{{ geraet.import_zeile|default:"—" }}</dd>
+                </div>
+
+                <div>
+                    <dt>Erstellt</dt>
+                    <dd>
+                        {{ geraet.erstellt_am|date:"d.m.Y H:i" }}
+                    </dd>
+                </div>
+
+                <div>
+                    <dt>Aktualisiert</dt>
+                    <dd>
+                        {{ geraet.aktualisiert_am|date:"d.m.Y H:i" }}
+                    </dd>
+                </div>
+            </dl>
+        </div>
+
+    </div>
+
+</section>
+
+
+{% if letzte_aktivitaeten %}
+<section class="inventory-section">
+    <header class="section-heading">
+        <div>
+            <p class="eyebrow">
+                VERLAUF
+            </p>
+
+            <h2>
+                Letzte Aktivitäten
+            </h2>
+        </div>
+    </header>
+
+    <div class="table-container">
+        <table class="inventory-table">
+            <thead>
+                <tr>
+                    <th>Zeitpunkt</th>
+                    <th>Benutzer</th>
+                    <th>Aktion</th>
+                    <th>Vorher</th>
+                    <th>Nachher</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for eintrag in letzte_aktivitaeten %}
+                    <tr>
+                        <td>
+                            {{ eintrag.erstellt_am|date:"d.m.Y H:i" }}
+                        </td>
+
+                        <td>
+                            {{ eintrag.benutzername }}
+                        </td>
+
+                        <td>
+                            {{ eintrag.get_aktion_display }}
+                        </td>
+
+                        <td>
+                            {{ eintrag.vorher|default:"—" }}
+                        </td>
+
+                        <td>
+                            {{ eintrag.nachher|default:"—" }}
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+{% endif %}
+
+
+<div class="detail-actions">
+    <a
+        href="{% url 'lager:bereich' 'geraete' %}"
+        class="filter-reset"
+    >
+        ← Zurück zu Geräte
+    </a>
+</div>
+
+{% endblock %}

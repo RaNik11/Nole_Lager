@@ -44,6 +44,12 @@ urlpatterns = [
     ),
 
     path(
+        "geraet/<int:geraet_id>/",
+        views.geraet_detail,
+        name="geraet_detail",
+    ),
+
+    path(
         "bestand/<slug:bereich>/export/excel/",
         views.export_excel,
         name="export_excel",

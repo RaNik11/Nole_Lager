@@ -5,17 +5,17 @@ from django.core.validators import MinValueValidator
 from django.db import models
 
 
+# ============================================================
+# LAGERORTE
+# ============================================================
+
+
 class Lagerort(models.Model):
     name = models.CharField(
-        max_length=100,
+        max_length=150,
         unique=True,
-        verbose_name="Bezeichnung",
-    )
-
-    beschreibung = models.CharField(
-        max_length=255,
-        blank=True,
-        verbose_name="Beschreibung",
+        db_index=True,
+        verbose_name="Lagerort",
     )
 
     erstellt_am = models.DateTimeField(
@@ -28,112 +28,39 @@ class Lagerort(models.Model):
         verbose_name = "Lagerort"
         verbose_name_plural = "Lagerorte"
 
-    def __str__(self):
+    def __str__(self) -> str:
         return self.name
 
 
+# ============================================================
+# GÖPPINGEN
+# ============================================================
+
+
 class Artikel(models.Model):
-    class Bereich(models.TextChoices):
-        AUSSEN = "aussen", "Bestand Aussen"
-        INNEN = "innen", "Bestand Innen"
-        WERKZEUGE = "werkzeuge", "Werkzeuge"
-        FEHLENDE = "fehlende", "Fehlende"
+    """
+    Lagerposition aus dem Tabellenblatt 'Göppingen'.
 
-    class ArtikelArt(models.TextChoices):
-        MATERIAL = "material", "Material"
-        WERKZEUG = "werkzeug", "Werkzeug"
-        UNGEKLAERT = "ungeklaert", "Ungeklärt"
+    Übernommen werden ausschließlich:
 
-    class Zustand(models.TextChoices):
-        FUNKTIONSFAEHIG = "funktionsfaehig", "Funktionsfähig"
-        DEFEKT = "defekt", "Defekt"
-        SCHROTT = "schrott", "Schrott"
-
-    class Bestandsstatus(models.TextChoices):
-        VORHANDEN = "vorhanden", "Vorhanden"
-        FEHLEND = "fehlend", "Fehlend"
-
-    class Einheit(models.TextChoices):
-        STUECK = "stk", "Stück"
-        METER = "m", "Meter"
-        ZENTIMETER = "cm", "Zentimeter"
-        QUADRATMETER = "m2", "Quadratmeter"
-        KILOGRAMM = "kg", "Kilogramm"
-        LITER = "liter", "Liter"
-        PACK = "pack", "Pack"
-        SACK = "sack", "Sack"
-        PAAR = "paar", "Paar"
-        KISTE = "kiste", "Kiste"
-        KANISTER = "kanister", "Kanister"
-        SET = "set", "Set"
-        PAUSCHAL = "pauschal", "Pauschal"
-        KARTON = "karton", "Karton"
-        EIMER = "eimer", "Eimer"
-        GASFLASCHE = "gasflasche", "Gasflasche"
-        SONSTIGES = "sonstiges", "Sonstiges"
-
-    bereich = models.CharField(
-        max_length=20,
-        choices=Bereich.choices,
-        blank=True,
-        default="",
-        db_index=True,
-        verbose_name="Bereich",
-        help_text=(
-            "Bereich der Lagerverwaltung, "
-            "unabhängig vom Lagerort"
-        ),
-    )
+    - Bezeichnung
+    - Einheit
+    - Stück
+    - Vorräte/Maschinen
+    - Lagerort
+    - Bezug
+    """
 
     bezeichnung = models.CharField(
         max_length=255,
+        db_index=True,
         verbose_name="Bezeichnung",
     )
 
-    art = models.CharField(
-        max_length=20,
-        choices=ArtikelArt.choices,
-        db_index=True,
-        verbose_name="Artikelart",
-    )
-
-    bezug = models.CharField(
-        max_length=150,
+    einheit = models.CharField(
+        max_length=50,
         blank=True,
-        db_index=True,
-        verbose_name="Bezug",
-        help_text=(
-            "Zum Beispiel SHK, Lüftung, Bau "
-            "oder Messgerät"
-        ),
-    )
-
-    typ = models.CharField(
-        max_length=150,
-        blank=True,
-        db_index=True,
-        verbose_name="Typ",
-        help_text=(
-            "Zum Beispiel Gerüst, Vorräte, "
-            "Maschinen oder Modellbezeichnung"
-        ),
-    )
-
-    lagerort = models.ForeignKey(
-        Lagerort,
-        on_delete=models.PROTECT,
-        related_name="artikel",
-        verbose_name="Lagerort",
-    )
-
-    lagerplatz = models.CharField(
-        max_length=150,
-        blank=True,
-        verbose_name="Lagerplatz",
-        help_text=(
-            "Zum Beispiel Regal A, Karton 4 "
-            "oder Container 2"
-        ),
+        verbose_name="Einheit",
     )
 
     menge = models.DecimalField(
@@ -144,70 +71,30 @@ class Artikel(models.Model):
         validators=[
             MinValueValidator(Decimal("0")),
         ],
-        verbose_name="Menge",
+        verbose_name="Stück / Menge",
     )
 
-    mengenangabe_original = models.CharField(
-        max_length=150,
-        blank=True,
-        verbose_name="Ursprüngliche Mengenangabe",
-        help_text=(
-            "Unveränderte Mengenangabe "
-            "aus der Excel-Datei"
-        ),
-    )
-
-    einheit = models.CharField(
-        max_length=20,
-        choices=Einheit.choices,
-        default=Einheit.STUECK,
-        verbose_name="Einheit",
-    )
-
-    inventarnummer = models.CharField(
+    gruppe = models.CharField(
         max_length=100,
         blank=True,
         db_index=True,
-        verbose_name="Inventarnummer",
+        verbose_name="Vorräte / Maschinen",
     )
 
-    geraetenummer = models.CharField(
-        max_length=150,
+    lagerort = models.ForeignKey(
+        Lagerort,
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="artikel",
+        verbose_name="Lagerort",
+    )
+
+    bezug = models.CharField(
+        max_length=255,
         blank=True,
         db_index=True,
-        verbose_name="Serien- / Gerätenummer",
-    )
-
-    hersteller_lieferant = models.CharField(
-        max_length=200,
-        blank=True,
-        db_index=True,
-        verbose_name="Hersteller / Lieferant",
-    )
-
-    zustand = models.CharField(
-        max_length=20,
-        choices=Zustand.choices,
-        blank=True,
-        default="",
-        db_index=True,
-        verbose_name="Zustand",
-        help_text=(
-            "Für Materialien kann dieses Feld leer bleiben"
-        ),
-    )
-
-    bestandsstatus = models.CharField(
-        max_length=20,
-        choices=Bestandsstatus.choices,
-        default=Bestandsstatus.VORHANDEN,
-        db_index=True,
-        verbose_name="Bestandsstatus",
-    )
-
-    notiz = models.TextField(
-        blank=True,
-        verbose_name="Notiz",
+        verbose_name="Bezug",
     )
 
     import_quelle = models.CharField(
@@ -228,44 +115,262 @@ class Artikel(models.Model):
         verbose_name="Aktualisiert am",
     )
 
+    erstellt_am = models.DateTimeField(
+        auto_now_add=True,
+        verbose_name="Erstellt am",
+    )
+
     class Meta:
         ordering = [
             "bezeichnung",
             "lagerort",
         ]
 
-        verbose_name = "Artikel"
-        verbose_name_plural = "Artikel"
+        verbose_name = "Lagerartikel"
+        verbose_name_plural = "Lagerartikel"
 
         constraints = [
             models.CheckConstraint(
-                condition=models.Q(
-                    menge__gte=0
+                condition=(
+                    models.Q(menge__isnull=True)
+                    | models.Q(menge__gte=0)
                 ),
                 name="artikel_menge_nicht_negativ",
             ),
-
             models.UniqueConstraint(
                 fields=[
                     "import_quelle",
                     "import_zeile",
                 ],
-                condition=models.Q(
-                    import_quelle__gt="",
-                    import_zeile__isnull=False,
+                condition=(
+                    models.Q(import_quelle__gt="")
+                    & models.Q(import_zeile__isnull=False)
                 ),
                 name="artikel_eindeutige_importzeile",
             ),
         ]
 
-    def __str__(self):
+    def __str__(self) -> str:
         return self.bezeichnung
+
+
+# ============================================================
+# GERÄTE
+# ============================================================
+
+
+class Geraet(models.Model):
+    """
+    Gerät aus dem Tabellenblatt 'Geräte'.
+
+    Die Excel-Spalte 'Änderung' wird bewusst nicht gespeichert.
+
+    Die drei Excel-Spalten:
+        funkt.-fähig
+        defekt
+        schrott
+
+    werden zu einem sauberen Zustand zusammengeführt.
+    """
+
+    class Zustand(models.TextChoices):
+        FUNKTIONSFAEHIG = (
+            "funktionsfaehig",
+            "Funktionsfähig",
+        )
+        DEFEKT = (
+            "defekt",
+            "Defekt",
+        )
+        SCHROTT = (
+            "schrott",
+            "Schrott",
+        )
+        UNBEKANNT = (
+            "unbekannt",
+            "Unbekannt",
+        )
+
+    bezeichnung = models.CharField(
+        max_length=255,
+        db_index=True,
+        verbose_name="Gerätebezeichnung",
+    )
+
+    bezug = models.CharField(
+        max_length=255,
+        blank=True,
+        db_index=True,
+        verbose_name="Bezug",
+    )
+
+    lagerort = models.ForeignKey(
+        Lagerort,
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="geraete",
+        verbose_name="Lagerort",
+    )
+
+    typ = models.CharField(
+        max_length=255,
+        blank=True,
+        db_index=True,
+        verbose_name="Typ",
+    )
+
+    menge = models.DecimalField(
+        max_digits=12,
+        decimal_places=2,
+        null=True,
+        blank=True,
+        validators=[
+            MinValueValidator(Decimal("0")),
+        ],
+        verbose_name="Menge",
+    )
+
+    inventarnummer = models.CharField(
+        max_length=150,
+        blank=True,
+        db_index=True,
+        verbose_name="Inventarnummer",
+    )
+
+    seriennummer = models.CharField(
+        max_length=255,
+        blank=True,
+        db_index=True,
+        verbose_name="Serien- / Gerätenummer",
+    )
+
+    hersteller_lieferant = models.CharField(
+        max_length=255,
+        blank=True,
+        db_index=True,
+        verbose_name="Hersteller / Lieferant",
+    )
+
+    zustand = models.CharField(
+        max_length=20,
+        choices=Zustand.choices,
+        default=Zustand.UNBEKANNT,
+        db_index=True,
+        verbose_name="Zustand",
+    )
+
+    ek = models.DecimalField(
+        max_digits=12,
+        decimal_places=2,
+        null=True,
+        blank=True,
+        validators=[
+            MinValueValidator(Decimal("0")),
+        ],
+        verbose_name="EK",
+    )
+
+    summe = models.DecimalField(
+        max_digits=14,
+        decimal_places=2,
+        null=True,
+        blank=True,
+        validators=[
+            MinValueValidator(Decimal("0")),
+        ],
+        verbose_name="Summe",
+    )
+
+    division = models.CharField(
+        max_length=150,
+        blank=True,
+        db_index=True,
+        verbose_name="Division",
+    )
+
+    jahr = models.PositiveIntegerField(
+        null=True,
+        blank=True,
+        db_index=True,
+        verbose_name="Jahr",
+    )
+
+    import_quelle = models.CharField(
+        max_length=100,
+        blank=True,
+        db_index=True,
+        verbose_name="Importquelle",
+    )
+
+    import_zeile = models.PositiveIntegerField(
+        null=True,
+        blank=True,
+        verbose_name="Excel-Zeile",
+    )
+
+    aktualisiert_am = models.DateTimeField(
+        auto_now=True,
+        verbose_name="Aktualisiert am",
+    )
+
+    erstellt_am = models.DateTimeField(
+        auto_now_add=True,
+        verbose_name="Erstellt am",
+    )
+
+    class Meta:
+        ordering = [
+            "bezeichnung",
+            "inventarnummer",
+        ]
+
+        verbose_name = "Gerät"
+        verbose_name_plural = "Geräte"
+
+        constraints = [
+            models.CheckConstraint(
+                condition=(
+                    models.Q(menge__isnull=True)
+                    | models.Q(menge__gte=0)
+                ),
+                name="geraet_menge_nicht_negativ",
+            ),
+            models.UniqueConstraint(
+                fields=[
+                    "import_quelle",
+                    "import_zeile",
+                ],
+                condition=(
+                    models.Q(import_quelle__gt="")
+                    & models.Q(import_zeile__isnull=False)
+                ),
+                name="geraet_eindeutige_importzeile",
+            ),
+        ]
+
+    def __str__(self) -> str:
+        if self.inventarnummer:
+            return (
+                f"{self.bezeichnung} "
+                f"({self.inventarnummer})"
+            )
+
+        return self.bezeichnung
+
+
+# ============================================================
+# PROJEKTE
+# ============================================================
 
 
 class Projekt(models.Model):
     class Status(models.TextChoices):
         AKTIV = "aktiv", "Aktiv"
-        ABGESCHLOSSEN = "abgeschlossen", "Abgeschlossen"
+        ABGESCHLOSSEN = (
+            "abgeschlossen",
+            "Abgeschlossen",
+        )
 
     name = models.CharField(
         max_length=200,
@@ -322,17 +427,29 @@ class Projekt(models.Model):
         verbose_name = "Projekt"
         verbose_name_plural = "Projekte"
 
-    def __str__(self):
+    def __str__(self) -> str:
         return f"{self.nummer} – {self.name}"
+
+
+# ============================================================
+# LAGERBEWEGUNGEN
+# ============================================================
 
 
 class Lagerbewegung(models.Model):
     class Aktion(models.TextChoices):
-        ENTNEHMEN = "entnehmen", "Entnehmen"
-        ZURUECKGEBEN = "zurueckgeben", "Zurückgeben"
-        KORREKTUR = "korrektur", "Bestand korrigieren"
-        DEFEKT = "defekt", "Defekt"
-        SCHROTT = "schrott", "Schrott"
+        ENTNEHMEN = (
+            "entnehmen",
+            "Entnehmen",
+        )
+        ZURUECKGEBEN = (
+            "zurueckgeben",
+            "Zurückgeben",
+        )
+        KORREKTUR = (
+            "korrektur",
+            "Bestand korrigieren",
+        )
 
     artikel = models.ForeignKey(
         Artikel,
@@ -369,8 +486,8 @@ class Lagerbewegung(models.Model):
     )
 
     einheit = models.CharField(
-        max_length=20,
-        choices=Artikel.Einheit.choices,
+        max_length=50,
+        blank=True,
         verbose_name="Einheit",
     )
 
@@ -425,7 +542,7 @@ class Lagerbewegung(models.Model):
         constraints = [
             models.CheckConstraint(
                 condition=models.Q(
-                    menge__gt=0
+                    menge__gt=0,
                 ),
                 name="lagerbewegung_menge_positiv",
             ),
@@ -442,7 +559,7 @@ class Lagerbewegung(models.Model):
             ),
         ]
 
-    def __str__(self):
+    def __str__(self) -> str:
         projekt = (
             self.projekt.name
             if self.projekt
@@ -452,16 +569,30 @@ class Lagerbewegung(models.Model):
         return (
             f"{self.get_aktion_display()}: "
             f"{self.artikel} – "
-            f"{self.menge} {self.get_einheit_display()} "
+            f"{self.menge} {self.einheit} "
             f"({projekt})"
         )
 
 
+# ============================================================
+# AKTIVITÄTEN
+# ============================================================
+
+
 class Aktivitaet(models.Model):
     class Aktion(models.TextChoices):
-        MENGE = "menge", "Bestandsänderung"
-        LOGIN = "login", "Anmeldung"
-        LOGOUT = "logout", "Abmeldung"
+        MENGE = (
+            "menge",
+            "Bestandsänderung",
+        )
+        LOGIN = (
+            "login",
+            "Anmeldung",
+        )
+        LOGOUT = (
+            "logout",
+            "Abmeldung",
+        )
 
     benutzer = models.ForeignKey(
         settings.AUTH_USER_MODEL,
@@ -484,24 +615,25 @@ class Aktivitaet(models.Model):
         on_delete=models.PROTECT,
     )
 
+    geraet = models.ForeignKey(
+        Geraet,
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+    )
+
     bezeichnung = models.CharField(
         max_length=255,
         blank=True,
     )
 
-    bereich = models.CharField(
-        max_length=20,
-        choices=Artikel.Bereich.choices,
-        blank=True,
-    )
-
     lagerort = models.CharField(
-        max_length=100,
+        max_length=150,
         blank=True,
     )
 
     einheit = models.CharField(
-        max_length=20,
+        max_length=50,
         blank=True,
     )
 
@@ -557,7 +689,7 @@ class Aktivitaet(models.Model):
             - self.vorher
         )
 
-    def __str__(self):
+    def __str__(self) -> str:
         return (
             f"{self.benutzername}: "
             f"{self.get_aktion_display()} "

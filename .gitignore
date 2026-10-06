@@ -46,3 +46,4 @@ Desktop.ini
 *.bak
 ~$*
 backups/
+db_before_inventory_rebuild.sqlite3

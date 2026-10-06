@@ -19,6 +19,7 @@ from openpyxl.utils import get_column_letter
 from .models import (
     Aktivitaet,
     Artikel,
+    Geraet,
     Lagerbewegung,
     Projekt,
 )
@@ -28,27 +29,25 @@ MAX_BESTAND = Decimal("9999999999.99")
 
 
 BEREICHE = {
-    "innen": {
-        "titel": "Lager",
-        "modell_wert": Artikel.Bereich.INNEN,
-        "mengen_spalte": 4,
+    "goeppingen": {
+        "titel": "Göppingen",
+        "modell": Artikel,
+        "mengen_spalte": 3,
         "spalten": (
             "Bezeichnung",
-            "Bereich",
             "Einheit",
-            "Menge",
-            "Kategorie",
+            "Stück",
+            "Vorräte / Maschinen",
             "Lagerort",
             "Bezug",
-            "Inventarnummer",
         ),
     },
-    "werkzeuge": {
-        "titel": "Werkzeuge",
-        "modell_wert": Artikel.Bereich.WERKZEUGE,
+    "geraete": {
+        "titel": "Geräte",
+        "modell": Geraet,
         "mengen_spalte": 5,
         "spalten": (
-            "Bezeichnung",
+            "Gerätebezeichnung",
             "Bezug",
             "Lagerort",
             "Typ",
@@ -56,97 +55,14 @@ BEREICHE = {
             "Inventarnummer",
             "Serien-/Gerätenummer",
             "Hersteller/Lieferant",
-            "Funktionsfähig",
-            "Defekt",
-            "Schrott",
+            "Zustand",
+            "EK",
+            "Summe",
+            "Division",
+            "Jahr",
         ),
     },
 }
-
-
-LAGER_MODELL_BEREICHE = (
-    Artikel.Bereich.INNEN,
-    Artikel.Bereich.AUSSEN,
-)
-
-
-LAGERBEREICH_AUSWAHL = (
-    (Artikel.Bereich.INNEN, "Innen"),
-    (Artikel.Bereich.AUSSEN, "Außen"),
-)
-
-
-def get_modell_bereiche(bereich):
-    if bereich == "innen":
-        return LAGER_MODELL_BEREICHE
-
-    return (
-        BEREICHE[bereich]["modell_wert"],
-    )
-
-
-def get_lagerbereich_label(artikel):
-    if artikel.bereich == Artikel.Bereich.INNEN:
-        return "Innen"
-
-    if artikel.bereich == Artikel.Bereich.AUSSEN:
-        return "Außen"
-
-    return artikel.get_bereich_display()
-
-
-BESTAND_KATEGORIEN = (
-    (
-        Artikel.ArtikelArt.MATERIAL,
-        "Material / Vorräte",
-    ),
-    (
-        Artikel.ArtikelArt.WERKZEUG,
-        "Maschinen / Werkzeuge",
-    ),
-    (
-        Artikel.ArtikelArt.UNGEKLAERT,
-        "Ungeklärt",
-    ),
-)
-
-
-def get_markierungen(artikel):
-    markierungen = {}
-    prefix = "Zustandsmarkierungen aus Excel:\n"
-
-    if artikel.notiz.startswith(prefix):
-        for line in artikel.notiz[len(prefix):].splitlines():
-            name, separator, value = line.partition(":")
-
-            if separator:
-                markierungen[name.strip()] = value.strip()
-
-    if not markierungen:
-        status_spalten = {
-            Artikel.Zustand.FUNKTIONSFAEHIG: "funktfähig",
-            Artikel.Zustand.DEFEKT: "defekt",
-            Artikel.Zustand.SCHROTT: "schrott",
-        }
-
-        spalte = status_spalten.get(
-            artikel.zustand
-        )
-
-        if spalte:
-            markierungen[spalte] = "+"
-
-    return markierungen
-
-
-def get_einheit(artikel):
-    if (
-        artikel.einheit
-        == Artikel.Einheit.SONSTIGES
-    ):
-        return "Nicht angegeben / unklar"
-
-    return artikel.get_einheit_display()
 
 
 def format_decimal(value):
@@ -165,118 +81,145 @@ def format_decimal(value):
 
 
 def format_menge(
-    artikel,
+    objekt,
     mit_einheit=False,
 ):
-    if artikel.menge is None:
-        return (
-            artikel.mengenangabe_original
-            or "—"
-        )
+    if objekt.menge is None:
+        return "—"
 
     menge = format_decimal(
-        artikel.menge
+        objekt.menge
     )
 
-    if mit_einheit:
+    if (
+        mit_einheit
+        and hasattr(objekt, "einheit")
+        and objekt.einheit
+    ):
         return (
             f"{menge} "
-            f"{artikel.get_einheit_display()}"
+            f"{objekt.einheit}"
         )
 
     return menge
 
 
 def build_zeile(
-    artikel,
+    objekt,
     bereich,
 ):
-    if bereich == "werkzeuge":
-        markierungen = get_markierungen(
-            artikel
-        )
-
+    if bereich == "geraete":
         werte = (
-            artikel.bezeichnung,
-            artikel.bezug or "—",
-            artikel.lagerort.name,
-            artikel.typ or "—",
+            objekt.bezeichnung,
+            objekt.bezug or "—",
+            (
+                objekt.lagerort.name
+                if objekt.lagerort
+                else "—"
+            ),
+            objekt.typ or "—",
             format_menge(
-                artikel,
-                mit_einheit=True,
+                objekt,
+                mit_einheit=False,
             ),
-            artikel.inventarnummer or "—",
-            artikel.geraetenummer or "—",
-            artikel.hersteller_lieferant or "—",
-            markierungen.get(
-                "funktfähig",
-                "—",
+            objekt.inventarnummer or "—",
+            objekt.seriennummer or "—",
+            objekt.hersteller_lieferant or "—",
+            objekt.get_zustand_display(),
+            (
+                format_decimal(objekt.ek)
+                if objekt.ek is not None
+                else "—"
             ),
-            markierungen.get(
-                "defekt",
-                "—",
+            (
+                format_decimal(objekt.summe)
+                if objekt.summe is not None
+                else "—"
             ),
-            markierungen.get(
-                "schrott",
-                "—",
-            ),
+            objekt.division or "—",
+            objekt.jahr or "—",
         )
 
-    else:
-        werte = (
-            artikel.bezeichnung,
-            get_lagerbereich_label(artikel),
-            get_einheit(artikel),
-            format_menge(artikel),
-            artikel.get_art_display(),
-            artikel.lagerort.name,
-            artikel.bezug or "—",
-            artikel.inventarnummer or "—",
-        )
+        return {
+            "artikel": None,
+            "geraet": objekt,
+            "objekt": objekt,
+            "werte": werte,
+        }
+
+    werte = (
+        objekt.bezeichnung,
+        objekt.einheit or "—",
+        format_menge(objekt),
+        objekt.gruppe or "—",
+        (
+            objekt.lagerort.name
+            if objekt.lagerort
+            else "—"
+        ),
+        objekt.bezug or "—",
+    )
 
     return {
-        "artikel": artikel,
+        "artikel": objekt,
+        "geraet": None,
+        "objekt": objekt,
         "werte": werte,
     }
 
 
-def get_bereich_key(artikel):
-    if (
-        artikel.bereich
-        == Artikel.Bereich.WERKZEUGE
-    ):
-        return "werkzeuge"
-
-    return "innen"
-
-
-def get_filterwerte(request, bereich):
-    suche = request.GET.get("q", "").strip()
-    lagerort = request.GET.get("lagerort", "").strip()
-    lagerbereich = request.GET.get(
-        "lagerbereich",
+def get_filterwerte(
+    request,
+    bereich,
+):
+    suche = request.GET.get(
+        "q",
         "",
     ).strip()
-    bezug = request.GET.get("bezug", "").strip()
-    art = request.GET.get("art", "").strip()
 
-    if bereich != "werkzeuge":
-        bezug = ""
+    lagerort = request.GET.get(
+        "lagerort",
+        "",
+    ).strip()
 
-    if bereich != "innen":
-        lagerbereich = ""
-        art = ""
+    bezug = request.GET.get(
+        "bezug",
+        "",
+    ).strip()
+
+    gruppe = request.GET.get(
+        "gruppe",
+        "",
+    ).strip()
+
+    zustand = request.GET.get(
+        "zustand",
+        "",
+    ).strip()
+
+    division = request.GET.get(
+        "division",
+        "",
+    ).strip()
+
+    if bereich == "goeppingen":
+        zustand = ""
+        division = ""
+
+    if bereich == "geraete":
+        gruppe = ""
 
     return (
         suche,
         lagerort,
-        lagerbereich,
         bezug,
-        art,
+        gruppe,
+        zustand,
+        division,
     )
 
 
-def get_gefilterte_artikel(
+def get_gefilterte_objekte(
     request,
     bereich,
 ):
@@ -288,55 +231,67 @@ def get_gefilterte_artikel(
     (
         suche,
         lagerort,
-        lagerbereich,
         bezug,
-        art,
+        gruppe,
+        zustand,
+        division,
     ) = get_filterwerte(
         request,
         bereich,
     )
 
-    if bereich == "innen":
-        erlaubte_arten = {
-            Artikel.ArtikelArt.MATERIAL,
-            Artikel.ArtikelArt.WERKZEUG,
-            Artikel.ArtikelArt.UNGEKLAERT,
-        }
-
-        if (
-            art
-            and art not in erlaubte_arten
-        ):
-            raise Http404(
-                "Kategorie nicht gefunden"
+    if bereich == "goeppingen":
+        queryset = (
+            Artikel.objects
+            .select_related(
+                "lagerort"
             )
+        )
 
-        if (
-            lagerbereich
-            and lagerbereich
-            not in LAGER_MODELL_BEREICHE
-        ):
-            raise Http404(
-                "Lagerbereich nicht gefunden"
-            )
-
-    artikel_liste = (
-        Artikel.objects
-        .filter(
-            bereich__in=(
-                get_modell_bereiche(
-                    bereich
+        if suche:
+            queryset = queryset.filter(
+                Q(
+                    bezeichnung__icontains=suche
+                )
+                | Q(
+                    einheit__icontains=suche
+                )
+                | Q(
+                    gruppe__icontains=suche
+                )
+                | Q(
+                    bezug__icontains=suche
+                )
+                | Q(
+                    lagerort__name__icontains=suche
                 )
             )
-        )
-        .select_related(
-            "lagerort"
-        )
-    )
 
-    if suche:
-        artikel_liste = (
-            artikel_liste.filter(
+        if lagerort:
+            queryset = queryset.filter(
+                lagerort__name=lagerort
+            )
+
+        if bezug:
+            queryset = queryset.filter(
+                bezug=bezug
+            )
+
+        if gruppe:
+            queryset = queryset.filter(
+                gruppe=gruppe
+            )
+
+    else:
+        queryset = (
+            Geraet.objects
+            .select_related(
+                "lagerort"
+            )
+        )
+
+        if suche:
+            queryset = queryset.filter(
                 Q(
                     bezeichnung__icontains=suche
                 )
@@ -350,55 +305,40 @@ def get_gefilterte_artikel(
                     inventarnummer__icontains=suche
                 )
                 | Q(
-                    geraetenummer__icontains=suche
+                    seriennummer__icontains=suche
                 )
                 | Q(
                     hersteller_lieferant__icontains=suche
                 )
                 | Q(
-                    mengenangabe_original__icontains=suche
+                    division__icontains=suche
+                )
+                | Q(
+                    lagerort__name__icontains=suche
                 )
             )
-        )
 
-    if lagerort:
-        artikel_liste = (
-            artikel_liste.filter(
+        if lagerort:
+            queryset = queryset.filter(
                 lagerort__name=lagerort
             )
-        )
 
-    if (
-        bereich == "werkzeuge"
-        and bezug
-    ):
-        artikel_liste = (
-            artikel_liste.filter(
+        if bezug:
+            queryset = queryset.filter(
                 bezug=bezug
             )
-        )
 
-    if (
-        bereich == "innen"
-        and lagerbereich
-    ):
-        artikel_liste = (
-            artikel_liste.filter(
-                bereich=lagerbereich
+        if zustand:
+            queryset = queryset.filter(
+                zustand=zustand
             )
-        )
 
-    if (
-        bereich == "innen"
-        and art
-    ):
-        artikel_liste = (
-            artikel_liste.filter(
-                art=art
+        if division:
+            queryset = queryset.filter(
+                division=division
             )
-        )
 
-    return artikel_liste.order_by(
+    return queryset.order_by(
         models.F(
             "import_zeile"
         ).asc(
@@ -437,6 +377,7 @@ def parse_menge(value):
 
     try:
         menge = Decimal(text)
+
     except (
         InvalidOperation,
         ValueError,
@@ -497,15 +438,9 @@ def projektbestand(
         entnommen
         - zurueckgegeben
     )
-
-
 def projekt_materialien(
     projekt,
 ):
-    einheiten = dict(
-        Artikel.Einheit.choices
-    )
-
     bewegungen = (
         Lagerbewegung.objects
         .filter(
@@ -514,7 +449,6 @@ def projekt_materialien(
                 Lagerbewegung
                 .Aktion
                 .ENTNEHMEN,
-
                 Lagerbewegung
                 .Aktion
                 .ZURUECKGEBEN,
@@ -573,9 +507,12 @@ def projekt_materialien(
         if aktuell <= 0:
             continue
 
-        einheit = zeile[
-            "artikel__einheit"
-        ]
+        einheit = (
+            zeile[
+                "artikel__einheit"
+            ]
+            or ""
+        )
 
         ergebnis.append(
             {
@@ -604,12 +541,7 @@ def projekt_materialien(
                         aktuell
                     )
                 ),
-                "einheit": (
-                    einheiten.get(
-                        einheit,
-                        einheit,
-                    )
-                ),
+                "einheit": einheit,
             }
         )
 
@@ -634,16 +566,16 @@ def aktivitaet_menge_speichern(
             .MENGE
         ),
         artikel=artikel,
-        bezeichnung=(
-            artikel.bezeichnung
-        ),
-        bereich=artikel.bereich,
+        geraet=None,
+        bezeichnung=artikel.bezeichnung,
         lagerort=(
             artikel.lagerort.name
+            if artikel.lagerort
+            else ""
         ),
         einheit=(
-            artikel
-            .get_einheit_display()
+            artikel.einheit
+            or ""
         ),
         vorher=vorher,
         nachher=nachher,
@@ -665,7 +597,10 @@ def lagerbewegung_speichern(
         projekt=projekt,
         aktion=aktion,
         menge=menge,
-        einheit=artikel.einheit,
+        einheit=(
+            artikel.einheit
+            or ""
+        ),
         bestand_vorher=vorher,
         bestand_nachher=nachher,
         benutzer=request.user,
@@ -724,6 +659,12 @@ def menge_aendern(
             )
         )
 
+    if bereich != "goeppingen":
+        raise Http404(
+            "Bestandsänderungen sind "
+            "nur für Göppingen verfügbar."
+        )
+
     if not request.user.has_perm(
         "lager.change_artikel"
     ):
@@ -733,11 +674,6 @@ def menge_aendern(
                 "zur Bestandsänderung."
             ),
             status=403,
-        )
-
-    if bereich not in BEREICHE:
-        raise Http404(
-            "Bereich nicht gefunden"
         )
 
     if aktion not in {
@@ -751,11 +687,6 @@ def menge_aendern(
     with transaction.atomic():
         eligible = Artikel.objects.filter(
             pk=artikel_id,
-            bereich__in=(
-                get_modell_bereiche(
-                    bereich
-                )
-            ),
             menge__isnull=False,
         )
 
@@ -769,6 +700,7 @@ def menge_aendern(
             eligible = eligible.filter(
                 menge__gte=1
             )
+
         else:
             eligible = eligible.filter(
                 menge__lte=(
@@ -800,15 +732,11 @@ def menge_aendern(
             )
 
         artikel = get_object_or_404(
-            Artikel.objects.select_related(
+            Artikel.objects
+            .select_related(
                 "lagerort"
             ),
             pk=artikel_id,
-            bereich__in=(
-                get_modell_bereiche(
-                    bereich
-                )
-            ),
         )
 
         vorher = (
@@ -916,6 +844,12 @@ def bewegung_erfassen(
             )
         )
 
+    if bereich != "goeppingen":
+        raise Http404(
+            "Lagerbewegungen sind "
+            "nur für Göppingen verfügbar."
+        )
+
     if not request.user.has_perm(
         "lager.add_lagerbewegung"
     ):
@@ -927,22 +861,21 @@ def bewegung_erfassen(
             status=403,
         )
 
-    if bereich not in BEREICHE:
-        raise Http404(
-            "Bereich nicht gefunden"
-        )
-
     aktion = request.POST.get(
         "aktion",
         "",
     ).strip()
 
     erlaubte_aktionen = {
-        Lagerbewegung.Aktion.ENTNEHMEN,
-        Lagerbewegung.Aktion.ZURUECKGEBEN,
-        Lagerbewegung.Aktion.KORREKTUR,
-        Lagerbewegung.Aktion.DEFEKT,
-        Lagerbewegung.Aktion.SCHROTT,
+        Lagerbewegung
+        .Aktion
+        .ENTNEHMEN,
+        Lagerbewegung
+        .Aktion
+        .ZURUECKGEBEN,
+        Lagerbewegung
+        .Aktion
+        .KORREKTUR,
     }
 
     if aktion not in erlaubte_aktionen:
@@ -966,7 +899,9 @@ def bewegung_erfassen(
 
     if (
         aktion
-        == Lagerbewegung.Aktion.KORREKTUR
+        == Lagerbewegung
+        .Aktion
+        .KORREKTUR
     ):
         if menge < 0:
             return json_fehler(
@@ -1013,11 +948,6 @@ def bewegung_erfassen(
                 "lagerort"
             ),
             pk=artikel_id,
-            bereich__in=(
-                get_modell_bereiche(
-                    bereich
-                )
-            ),
         )
 
         if artikel.menge is None:
@@ -1058,6 +988,7 @@ def bewegung_erfassen(
                         pk=projekt_id
                     )
                 )
+
             except (
                 Projekt.DoesNotExist,
                 ValueError,
@@ -1163,32 +1094,6 @@ def bewegung_erfassen(
                     status=409,
                 )
 
-        elif aktion in {
-            Lagerbewegung
-            .Aktion
-            .DEFEKT,
-
-            Lagerbewegung
-            .Aktion
-            .SCHROTT,
-        }:
-            if menge > vorher:
-                return json_fehler(
-                    (
-                        "Die Menge ist größer "
-                        "als der vorhandene "
-                        "Bestand."
-                    ),
-                    status=409,
-                )
-
-            nachher = (
-                vorher
-                - menge
-            )
-
-            bewegungsmenge = menge
-
         else:
             return json_fehler(
                 "Ungültige Aktion."
@@ -1262,12 +1167,17 @@ def bewegung_erfassen(
         }
 
         if projekt_menge is not None:
+            einheit = (
+                artikel.einheit
+                or ""
+            )
+
             response_data[
                 "projekt_menge"
             ] = (
                 f"{format_decimal(projekt_menge)} "
-                f"{artikel.get_einheit_display()}"
-            )
+                f"{einheit}"
+            ).strip()
 
         return JsonResponse(
             response_data
@@ -1281,12 +1191,10 @@ def bewegung_erfassen(
             },
         )
     )
-
-
 @login_required
 def home(
     request,
-    bereich="innen",
+    bereich="goeppingen",
 ):
     if bereich not in BEREICHE:
         raise Http404(
@@ -1300,30 +1208,36 @@ def home(
     (
         suche,
         lagerort,
-        lagerbereich,
         bezug,
-        art,
+        gruppe,
+        zustand,
+        division,
     ) = get_filterwerte(
         request,
         bereich,
     )
 
-    basis_queryset = (
-        Artikel.objects
-        .filter(
-            bereich__in=(
-                get_modell_bereiche(
-                    bereich
-                )
+    if bereich == "goeppingen":
+        basis_queryset = (
+            Artikel.objects
+            .select_related(
+                "lagerort"
             )
         )
-        .select_related(
-            "lagerort"
+
+    else:
+        basis_queryset = (
+            Geraet.objects
+            .select_related(
+                "lagerort"
+            )
         )
-    )
 
     lagerorte = (
         basis_queryset
+        .exclude(
+            lagerort__isnull=True
+        )
         .exclude(
             lagerort__name=""
         )
@@ -1337,46 +1251,74 @@ def home(
         .distinct()
     )
 
-    bezuege = ()
+    bezuege = (
+        basis_queryset
+        .exclude(
+            bezug=""
+        )
+        .order_by(
+            "bezug"
+        )
+        .values_list(
+            "bezug",
+            flat=True,
+        )
+        .distinct()
+    )
 
-    if bereich == "werkzeuge":
-        bezuege = (
+    gruppen = ()
+
+    if bereich == "goeppingen":
+        gruppen = (
             basis_queryset
             .exclude(
-                bezug=""
+                gruppe=""
             )
             .order_by(
-                "bezug"
+                "gruppe"
             )
             .values_list(
-                "bezug",
+                "gruppe",
                 flat=True,
             )
             .distinct()
         )
 
-    lagerbereiche = (
-        LAGERBEREICH_AUSWAHL
-        if bereich == "innen"
-        else ()
-    )
+    zustaende = ()
 
-    kategorien = (
-        BESTAND_KATEGORIEN
-        if bereich == "innen"
-        else ()
-    )
+    if bereich == "geraete":
+        zustaende = (
+            Geraet.Zustand.choices
+        )
 
-    artikel_liste = (
-        get_gefilterte_artikel(
+    divisionen = ()
+
+    if bereich == "geraete":
+        divisionen = (
+            basis_queryset
+            .exclude(
+                division=""
+            )
+            .order_by(
+                "division"
+            )
+            .values_list(
+                "division",
+                flat=True,
+            )
+            .distinct()
+        )
+
+    objekt_liste = (
+        get_gefilterte_objekte(
             request,
             bereich,
         )
     )
 
     paginator = Paginator(
-        artikel_liste,
-        10,
+        objekt_liste,
+        20,
     )
 
     page_obj = paginator.get_page(
@@ -1387,10 +1329,10 @@ def home(
 
     zeilen = [
         build_zeile(
-            artikel,
+            objekt,
             bereich,
         )
-        for artikel
+        for objekt
         in page_obj.object_list
     ]
 
@@ -1403,16 +1345,27 @@ def home(
         None,
     )
 
-    aktive_projekte = (
-        Projekt.objects
-        .filter(
-            status=Projekt.Status.AKTIV
+    aktive_projekte = ()
+
+    bewegungsaktionen = ()
+
+    if bereich == "goeppingen":
+        aktive_projekte = (
+            Projekt.objects
+            .filter(
+                status=Projekt.Status.AKTIV
+            )
+            .order_by(
+                "nummer",
+                "name",
+            )
         )
-        .order_by(
-            "nummer",
-            "name",
+
+        bewegungsaktionen = (
+            Lagerbewegung
+            .Aktion
+            .choices
         )
-    )
 
     return render(
         request,
@@ -1423,18 +1376,18 @@ def home(
             "bereich": bereich_daten,
             "zeilen": zeilen,
             "lagerorte": lagerorte,
-            "lagerbereiche": lagerbereiche,
             "bezuege": bezuege,
-            "kategorien": kategorien,
+            "gruppen": gruppen,
+            "zustaende": zustaende,
+            "divisionen": divisionen,
             "suche": suche,
             "gewaehlter_lagerort": (
                 lagerort
             ),
-            "gewaehlter_lagerbereich": (
-                lagerbereich
-            ),
             "gewaehlter_bezug": bezug,
-            "gewaehlte_art": art,
+            "gewaehlte_gruppe": gruppe,
+            "gewaehlter_zustand": zustand,
+            "gewaehlte_division": division,
             "anzahl": paginator.count,
             "page_obj": page_obj,
             "filter_query": (
@@ -1446,17 +1399,16 @@ def home(
             "filter_aktiv": bool(
                 suche
                 or lagerort
-                or lagerbereich
                 or bezug
-                or art
+                or gruppe
+                or zustand
+                or division
             ),
             "aktive_projekte": (
                 aktive_projekte
             ),
             "bewegungsaktionen": (
-                Lagerbewegung
-                .Aktion
-                .choices
+                bewegungsaktionen
             ),
         },
     )
@@ -1620,8 +1572,8 @@ def export_excel(
             "Bereich nicht gefunden"
         )
 
-    artikel_liste = list(
-        get_gefilterte_artikel(
+    objekt_liste = list(
+        get_gefilterte_objekte(
             request,
             bereich,
         )
@@ -1695,13 +1647,13 @@ def export_excel(
 
     for (
         row_index,
-        artikel,
+        objekt,
     ) in enumerate(
-        artikel_liste,
+        objekt_liste,
         start=2,
     ):
         values = build_zeile(
-            artikel,
+            objekt,
             bereich,
         )[
             "werte"
@@ -1845,12 +1797,6 @@ def artikel_detail(
         pk=artikel_id,
     )
 
-    bereich_key = (
-        get_bereich_key(
-            artikel
-        )
-    )
-
     letzte_aktivitaeten = (
         Aktivitaet.objects
         .filter(
@@ -1886,14 +1832,10 @@ def artikel_detail(
         {
             "artikel": artikel,
             "bereich_key": (
-                bereich_key
+                "goeppingen"
             ),
             "bereich_titel": (
-                BEREICHE[
-                    bereich_key
-                ][
-                    "titel"
-                ]
+                "Göppingen"
             ),
             "menge_anzeige": (
                 format_menge(
@@ -1902,9 +1844,8 @@ def artikel_detail(
                 )
             ),
             "einheit_anzeige": (
-                get_einheit(
-                    artikel
-                )
+                artikel.einheit
+                or "—"
             ),
             "letzte_aktivitaeten": (
                 letzte_aktivitaeten
@@ -1917,9 +1858,65 @@ def artikel_detail(
 
 
 @login_required
+def geraet_detail(
+    request,
+    geraet_id,
+):
+    geraet = get_object_or_404(
+        Geraet.objects
+        .select_related(
+            "lagerort"
+        ),
+        pk=geraet_id,
+    )
+
+    letzte_aktivitaeten = (
+        Aktivitaet.objects
+        .filter(
+            geraet=geraet
+        )
+        .select_related(
+            "benutzer"
+        )
+        .order_by(
+            "-erstellt_am",
+            "-pk",
+        )[:8]
+    )
+
+    return render(
+        request,
+        "lager/geraet_detail.html",
+        {
+            "geraet": geraet,
+            "bereich_key": "geraete",
+            "bereich_titel": "Geräte",
+            "menge_anzeige": (
+                format_menge(
+                    geraet,
+                    mit_einheit=False,
+                )
+            ),
+            "zustand_anzeige": (
+                geraet.get_zustand_display()
+            ),
+            "letzte_aktivitaeten": (
+                letzte_aktivitaeten
+            ),
+        },
+    )
+
+
+@login_required
 def aktivitaeten(request):
     liste = (
-        Aktivitaet.objects.all()
+        Aktivitaet.objects
+        .select_related(
+            "benutzer",
+            "artikel",
+            "geraet",
+        )
+        .all()
     )
 
     alle = request.user.has_perm(
@@ -1939,22 +1936,22 @@ def aktivitaeten(request):
     bereich = request.GET.get(
         "bereich",
         "",
-    )
+    ).strip()
 
     aktion = request.GET.get(
         "aktion",
         "",
-    )
+    ).strip()
 
     von = request.GET.get(
         "von",
         "",
-    )
+    ).strip()
 
     bis = request.GET.get(
         "bis",
         "",
-    )
+    ).strip()
 
     if q:
         liste = liste.filter(
@@ -1964,14 +1961,41 @@ def aktivitaeten(request):
             | Q(
                 benutzername__icontains=q
             )
+            | Q(
+                lagerort__icontains=q
+            )
         )
 
-    if bereich:
+    if bereich == "goeppingen":
         liste = liste.filter(
-            bereich=bereich
+            artikel__isnull=False
+        )
+
+    elif bereich == "geraete":
+        liste = liste.filter(
+            geraet__isnull=False
+        )
+
+    elif bereich:
+        raise Http404(
+            "Bereich nicht gefunden"
         )
 
     if aktion:
+        erlaubte_aktionen = {
+            value
+            for (
+                value,
+                _label,
+            )
+            in Aktivitaet.Aktion.choices
+        }
+
+        if aktion not in erlaubte_aktionen:
+            raise Http404(
+                "Aktion nicht gefunden"
+            )
+
         liste = liste.filter(
             aktion=aktion
         )
@@ -1990,6 +2014,7 @@ def aktivitaeten(request):
             date = parse_date(
                 value
             )
+
         except ValueError:
             date = None
 
@@ -2002,7 +2027,7 @@ def aktivitaeten(request):
 
     page = Paginator(
         liste,
-        10,
+        20,
     ).get_page(
         request.GET.get(
             "page"
@@ -2018,16 +2043,12 @@ def aktivitaeten(request):
 
     sichtbare_bereiche = (
         (
-            Artikel.Bereich.INNEN,
-            "Lager · Innen",
+            "goeppingen",
+            "Göppingen",
         ),
         (
-            Artikel.Bereich.AUSSEN,
-            "Lager · Außen",
-        ),
-        (
-            Artikel.Bereich.WERKZEUGE,
-            "Werkzeuge",
+            "geraete",
+            "Geräte",
         ),
     )
 
